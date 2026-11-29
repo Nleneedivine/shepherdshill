@@ -37,6 +37,7 @@ function DepartmentsAdminPage() {
   const [leadershipGroups, setLeadershipGroups] = useState<LeadershipGroup[]>([]);
   const [appointments, setAppointments] = useState<LeaderAppointment[]>([]);
   const [profileOptions, setProfileOptions] = useState<ProfileOption[]>([]);
+  const [leaderSelections, setLeaderSelections] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -132,16 +133,20 @@ function DepartmentsAdminPage() {
                   </div>;
                 })}
                 <div className="flex gap-2 mt-3">
-                  <select id={"leader-" + group.id} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm text-white">
+                  <select value={leaderSelections[group.id] ?? ""} onChange={(event) => setLeaderSelections((current) => ({ ...current, [group.id]: event.target.value }))} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm text-white">
                     <option value="">Select a person...</option>
                     {profileOptions.filter((p) => !leaders.some((a) => a.user_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email || p.id}</option>)}
                   </select>
-                  <Button size="sm" onClick={async () => {
-                    const select = document.getElementById("leader-" + group.id) as HTMLSelectElement | null;
-                    if (!select?.value) return;
-                    const { error } = await supabase.rpc("set_department_leader" as never, { p_group_id: group.id, p_user_id: select.value, p_active: true } as never);
+                  <Button size="sm" disabled={!leaderSelections[group.id]} onClick={async () => {
+                    const selectedUserId = leaderSelections[group.id];
+                    if (!selectedUserId) return;
+                    const { error } = await supabase.rpc("set_department_leader" as never, { p_group_id: group.id, p_user_id: selectedUserId, p_active: true } as never);
                     if (error) showToast(error.message, "error");
-                    else { showToast("Leader appointed", "success"); await load(); }
+                    else {
+                      showToast("Leader appointed", "success");
+                      setLeaderSelections((current) => ({ ...current, [group.id]: "" }));
+                      await load();
+                    }
                   }}>Appoint</Button>
                 </div>
               </div>;
