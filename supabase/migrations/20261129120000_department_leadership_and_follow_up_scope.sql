@@ -160,7 +160,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
 DECLARE
   v_uid uuid := auth.uid();
 BEGIN
@@ -175,7 +175,7 @@ BEGIN
         AND g.slug = 'evangelism-follow-up'
     );
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.can_access_follow_up_leadership() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_access_follow_up_leadership() TO authenticated;
