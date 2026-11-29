@@ -15,6 +15,20 @@
       "when": 1794912950767,
       "tag": "0001_follow_up_worker_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795935191907,
+      "tag": "0002_create_department_leaders",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795935222412,
+      "tag": "0003_add_follow_up_leadership",
+      "breakpoints": true
     }
   ]
 }

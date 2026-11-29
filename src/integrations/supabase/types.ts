@@ -178,6 +178,68 @@ export type Database = {
           },
         ]
       }
+      department_leaders: {
+        Row: {
+          appointed_at: string
+          appointed_by: string | null
+          deactivated_at: string | null
+          deactivated_by: string | null
+          department_id: string
+          id: string
+          is_active: boolean
+          user_id: string
+        }
+        Insert: {
+          appointed_at?: string
+          appointed_by?: string | null
+          deactivated_at?: string | null
+          deactivated_by?: string | null
+          department_id: string
+          id?: string
+          is_active?: boolean
+          user_id: string
+        }
+        Update: {
+          appointed_at?: string
+          appointed_by?: string | null
+          deactivated_at?: string | null
+          deactivated_by?: string | null
+          department_id?: string
+          id?: string
+          is_active?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_leaders_appointed_by_fkey"
+            columns: ["appointed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_leaders_deactivated_by_fkey"
+            columns: ["deactivated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_leaders_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_leaders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       department_members: {
         Row: {
           department_id: string
@@ -1678,6 +1740,10 @@ export type Database = {
           total_count: number
         }[]
       }
+      appoint_department_leader: {
+        Args: { p_department_id: string; p_user_id: string }
+        Returns: string
+      }
       approve_member_submission: {
         Args: {
           p_confirmed_cell_group_id?: string
@@ -1718,6 +1784,21 @@ export type Database = {
       decide_member_transfer: {
         Args: { p_approve: boolean; p_notes?: string; p_transfer_id: string }
         Returns: undefined
+      }
+      get_department_leaders: {
+        Args: { p_department_id: string }
+        Returns: {
+          appointed_at: string
+          appointed_by: string
+          appointed_by_name: string
+          deactivated_at: string
+          department_id: string
+          email: string
+          full_name: string
+          is_active: boolean
+          leader_id: string
+          user_id: string
+        }[]
       }
       get_follow_up_call_sessions: {
         Args: { p_member_id: string }
@@ -1780,6 +1861,70 @@ export type Database = {
           status: string
           worker_email: string
           worker_name: string
+        }[]
+      }
+      get_follow_up_leadership_assignments: {
+        Args: { p_days?: number; p_limit?: number; p_view?: string }
+        Returns: {
+          assigned_at: string
+          assigned_by: string
+          assigned_by_name: string
+          assigned_to: string
+          assignment_id: string
+          completed_at: string
+          due_date: string
+          last_call_at: string
+          last_call_outcome: string
+          last_call_status: string
+          member_id: string
+          member_name: string
+          membership_stage: string
+          next_follow_up_date: string
+          notes: string
+          phone_primary: string
+          status: string
+          worker_name: string
+        }[]
+      }
+      get_follow_up_leadership_calls: {
+        Args: { p_attention_only?: boolean; p_days?: number; p_limit?: number }
+        Returns: {
+          call_date: string
+          call_id: string
+          called_by: string
+          member_id: string
+          member_name: string
+          needs_attention: boolean
+          next_follow_up_date: string
+          notes: string
+          outcome: string
+          phone_primary: string
+          status: string
+          worker_name: string
+        }[]
+      }
+      get_follow_up_leadership_overview: {
+        Args: { p_days?: number }
+        Returns: {
+          active_workers: number
+          attention_reports: number
+          call_attempts: number
+          completed_assignments: number
+          open_assignments: number
+          overdue_assignments: number
+        }[]
+      }
+      get_follow_up_leadership_workers: {
+        Args: { p_days?: number }
+        Returns: {
+          call_attempts: number
+          completed_assignments: number
+          email: string
+          full_name: string
+          last_call_at: string
+          open_assignments: number
+          overdue_assignments: number
+          user_id: string
         }[]
       }
       get_follow_up_member_history: {
@@ -1944,7 +2089,12 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_department_leader: {
+        Args: { p_department_id: string; p_user_id: string }
+        Returns: boolean
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_follow_up_leader: { Args: { p_user_id: string }; Returns: boolean }
       is_in_followup_department: {
         Args: { check_user_id: string }
         Returns: boolean
@@ -1967,9 +2117,17 @@ export type Database = {
         Args: { p_branch_id: string; p_scheme_id: string }
         Returns: number
       }
+      remove_department_leader: {
+        Args: { p_leader_id: string }
+        Returns: boolean
+      }
       role_rank: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number
+      }
+      set_department_leader_active: {
+        Args: { p_active: boolean; p_leader_id: string }
+        Returns: boolean
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
