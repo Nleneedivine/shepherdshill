@@ -190,8 +190,12 @@ function DepartmentLeadershipPanel() {
       const unique = new Map<string,{leader_ids:string[];user_id:string;full_name:string;email:string|null;is_active:boolean}>();
       rows.forEach(row => {
         const existing = unique.get(row.user_id);
-        if (existing) existing.leader_ids.push(row.leader_id);
-        else unique.set(row.user_id,{leader_ids:[row.leader_id],user_id:row.user_id,full_name:row.full_name,email:row.email,is_active:row.is_active});
+        if (existing) {
+          existing.leader_ids.push(row.leader_id);
+          existing.is_active = existing.is_active || row.is_active;
+        } else {
+          unique.set(row.user_id,{leader_ids:[row.leader_id],user_id:row.user_id,full_name:row.full_name,email:row.email,is_active:row.is_active});
+        }
       });
       results[group.id] = [...unique.values()];
     }
