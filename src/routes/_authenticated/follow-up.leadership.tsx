@@ -1,0 +1,58 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { AlertCircle, ArrowLeft, BarChart3, Clock3, Phone, RefreshCw, Users } from "lucide-react";
+import { useState } from "react";
+import { Button, Card } from "@/components/ds";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/_authenticated/follow-up/leadership")({
+  ssr: false,
+  component: FollowUpLeadershipDashboard,
+});
+
+type Overview = { open_assignments:number; overdue_assignments:number; completed_assignments:number; call_attempts:number; attention_reports:number; active_workers:number };
+type Worker = { user_id:string; full_name:string; email:string; open_assignments:number; overdue_assignments:number; completed_assignments:number; call_attempts:number; last_call_at:string|null };
+type Assignment = { assignment_id:string; member_id:string; member_name:string; phone_primary:string|null; membership_stage:string; worker_name:string; assigned_by_name:string; due_date:string|null; status:string; notes:string|null; assigned_at:string; last_call_at:string|null; last_call_outcome:string|null; last_call_status:string|null; next_follow_up_date:string|null };
+type Call = { call_id:string; member_id:string; member_name:string; phone_primary:string|null; worker_name:string; call_date:string; outcome:string; status:string; notes:string|null; next_follow_up_date:string|null; needs_attention:boolean };
+
+function FollowUpLeadershipDashboard() {
+  const [days,setDays] = useState(30);
+  const [view,setView] = useState<"open"|"completed">("open");
+  const [attentionOnly,setAttentionOnly] = useState(false);
+  const overview = useQuery({queryKey:["fu-leadership-overview",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_overview",{p_days:days});if(error)throw error;return (data?.[0] ?? null) as Overview|null;}});
+  const workers = useQuery({queryKey:["fu-leadership-workers",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_workers",{p_days:days});if(error)throw error;return (data ?? []) as Worker[];}});
+  const assignments = useQuery({queryKey:["fu-leadership-assignments",view,days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_assignments",{p_view:view,p_days:days,p_limit:100});if(error)throw error;return (data ?? []) as Assignment[];}});
+  const calls = useQuery({queryKey:["fu-leadership-calls",days,attentionOnly],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_calls",{p_days:days,p_attention_only:attentionOnly,p_limit:100});if(error)throw error;return (data ?? []) as Call[];}});
+  const isLoading=overview.isLoading||workers.isLoading||assignments.isLoading||calls.isLoading;
+  const error=overview.error||workers.error||assignments.error||calls.error;
+  const refresh=()=>{void Promise.all([overview.refetch(),workers.refetch(),assignments.refetch(),calls.refetch()]);};
+  const stat=(label:string,value:number|undefined,icon:React.ReactNode)=> <Card><div className="flex items-center gap-2 text-xs text-slate-400">{icon}{label}</div><div className="mt-2 text-2xl font-bold text-white">{value ?? "—"}</div></Card>;
+  return <main className="min-h-screen px-4 py-6 text-white" style={{backgroundColor:"#080c16"}}>
+    <div className="mx-auto max-w-6xl">
+      <Link to="/follow-up" className="mb-4 inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ArrowLeft size={14}/> Follow-Up Hub</Link>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-2xl font-bold">Evangelism & Follow-up Leadership</h1><p className="mt-1 text-sm text-slate-400">Oversight of assignments, call reports and team workload.</p></div>
+        <div className="flex items-center gap-2"><select value={days} onChange={e=>setDays(Number(e.target.value))} className="rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm"><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={180}>Last 180 days</option></select><Button variant="secondary" onClick={refresh}><RefreshCw size={15} className="mr-2"/>Refresh</Button></div>
+      </div>
+      {isLoading && <p className="py-10 text-center text-sm text-slate-400">Loading leadership reports…</p>}
+      {error && <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-200"><AlertCircle className="mr-2 inline" size={17}/>You do not have access to this dashboard, or the leadership reports could not be loaded. Access is limited to administrators and appointed Evangelism/Follow-up leaders.</div>}
+      {!isLoading&&!error&&overview.data&&<>
+        <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {stat("Active workers",overview.data.active_workers,<Users size={15}/>)}{stat("Open assignments",overview.data.open_assignments,<Clock3 size={15}/>)}{stat("Overdue assignments",overview.data.overdue_assignments,<AlertCircle size={15}/>)}{stat("Completed assignments",overview.data.completed_assignments,<BarChart3 size={15}/>)}{stat("Call attempts",overview.data.call_attempts,<Phone size={15}/>)}{stat("Reports needing attention",overview.data.attention_reports,<AlertCircle size={15}/>)}
+        </section>
+        <Card className="mb-5">
+          <h2 className="mb-3 font-semibold">Worker performance</h2>
+          <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="py-2">Worker</th><th>Open</th><th>Overdue</th><th>Completed</th><th>Calls</th><th>Last call</th></tr></thead><tbody className="divide-y divide-white/10">{(workers.data??[]).map(w=><tr key={w.user_id}><td className="py-3"><div className="font-medium">{w.full_name}</div><div className="text-xs text-slate-500">{w.email}</div></td><td>{w.open_assignments}</td><td className="text-amber-300">{w.overdue_assignments}</td><td>{w.completed_assignments}</td><td>{w.call_attempts}</td><td className="text-xs text-slate-400">{w.last_call_at?new Date(w.last_call_at).toLocaleString():"—"}</td></tr>)}</tbody></table></div>
+        </Card>
+        <Card className="mb-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Follow-up assignments</h2><div className="flex gap-1 rounded-lg bg-white/5 p-1"><button onClick={()=>setView("open")} className={`rounded-md px-3 py-1.5 text-xs ${view==="open"?"bg-white/15 text-white":"text-slate-400"}`}>Open</button><button onClick={()=>setView("completed")} className={`rounded-md px-3 py-1.5 text-xs ${view==="completed"?"bg-white/15 text-white":"text-slate-400"}`}>Completed</button></div></div>
+          {(assignments.data??[]).length===0?<p className="py-5 text-center text-sm text-slate-500">No assignments in this view.</p>:<div className="space-y-2">{(assignments.data??[]).map(a=><details key={a.assignment_id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><span className="font-medium">{a.member_name}</span><span className="ml-2 text-xs text-slate-500">Assigned to {a.worker_name}</span></span><span className="text-xs text-slate-400">{a.due_date? `Due ${a.due_date}`:a.status}</span></summary><div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-xs text-slate-400 sm:grid-cols-2"><p>Phone: {a.phone_primary||"Not recorded"}</p><p>Assigned by: {a.assigned_by_name}</p><p>Stage: {a.membership_stage}</p><p>Last call: {a.last_call_at?new Date(a.last_call_at).toLocaleString():"No call logged"}</p><p>Last outcome: {a.last_call_outcome||"—"} / {a.last_call_status||"—"}</p><p>Next follow-up: {a.next_follow_up_date||"Not scheduled"}</p>{a.notes&&<p className="sm:col-span-2">Notes: {a.notes}</p>}</div></details>)}</div>}
+        </Card>
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Call reports</h2><label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={attentionOnly} onChange={e=>setAttentionOnly(e.target.checked)}/> Needs attention only</label></div>
+          {(calls.data??[]).length===0?<p className="py-5 text-center text-sm text-slate-500">No call reports found for this period.</p>:<div className="space-y-2">{(calls.data??[]).map(c=><div key={c.call_id} className="rounded-xl border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-medium">{c.member_name}</p><p className="text-xs text-slate-500">Called by {c.worker_name} · {new Date(c.call_date).toLocaleString()}</p></div><span className={`rounded-full px-2 py-1 text-xs ${c.needs_attention?"bg-amber-500/15 text-amber-300":"bg-emerald-500/15 text-emerald-300"}`}>{c.needs_attention?"Needs another follow-up":"Logged"}</span></div><div className="mt-2 grid gap-1 text-xs text-slate-400 sm:grid-cols-2"><p>Phone: {c.phone_primary||"Not recorded"}</p><p>Outcome: {c.outcome||"—"} · {c.status||"—"}</p><p>Next follow-up: {c.next_follow_up_date||"Not scheduled"}</p>{c.notes&&<p>Report: {c.notes}</p>}</div></div>)}</div>}
+        </Card>
+      </>}
+    </div>
+  </main>;
+}
