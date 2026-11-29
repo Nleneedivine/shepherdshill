@@ -23,6 +23,7 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-passw
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AuthenticatedFollowUpToolsRouteImport } from './routes/_authenticated/follow-up-tools'
 import { Route as AuthenticatedFollowUpRouteImport } from './routes/_authenticated/follow-up'
+import { Route as AuthenticatedFollowUpLeadershipRouteImport } from './routes/_authenticated/follow-up.leadership'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
@@ -115,6 +116,11 @@ const AuthenticatedFollowUpToolsRoute =
 const AuthenticatedFollowUpRoute = AuthenticatedFollowUpRouteImport.update({
   id: '/follow-up',
   path: '/follow-up',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFollowUpLeadershipRoute = AuthenticatedFollowUpLeadershipRouteImport.update({
+  id: '/follow-up/leadership',
+  path: '/follow-up/leadership',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -265,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/visit': typeof VisitRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/follow-up': typeof AuthenticatedFollowUpRoute
+  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
@@ -342,6 +349,7 @@ export interface FileRoutesById {
   '/visit': typeof VisitRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/follow-up': typeof AuthenticatedFollowUpRoute
+  '/_authenticated/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/_authenticated/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
@@ -796,6 +804,7 @@ const AuthenticatedSuperAdminRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFollowUpRoute: typeof AuthenticatedFollowUpRoute
+  AuthenticatedFollowUpLeadershipRoute: typeof AuthenticatedFollowUpLeadershipRoute
   AuthenticatedFollowUpToolsRoute: typeof AuthenticatedFollowUpToolsRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRouteWithChildren
   AuthenticatedAdminDepartmentsRoute: typeof AuthenticatedAdminDepartmentsRoute
@@ -816,6 +825,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFollowUpRoute: AuthenticatedFollowUpRoute,
+  AuthenticatedFollowUpLeadershipRoute: AuthenticatedFollowUpLeadershipRoute,
   AuthenticatedFollowUpToolsRoute: AuthenticatedFollowUpToolsRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRouteWithChildren,
   AuthenticatedAdminDepartmentsRoute: AuthenticatedAdminDepartmentsRoute,
