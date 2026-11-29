@@ -213,6 +213,18 @@ function FollowUpHub() {
     queryFn: () => fetchQueuePage(stageFilter, search, contactFilter, page),
   });
 
+  const { data: canViewLeadership } = useQuery({
+    queryKey: ["follow-up-leadership-access"],
+    queryFn: async () => {
+      const { data: userResult, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!userResult.user) return false;
+      const { data, error } = await supabase.rpc("is_follow_up_leader", { p_user_id: userResult.user.id });
+      if (error) throw error;
+      return Boolean(data);
+    },
+  });
+
   const { data: stageCounts } = useQuery({
     queryKey: ["follow-up-stage-counts"],
     queryFn: fetchStageCounts,
@@ -318,6 +330,7 @@ function FollowUpHub() {
             >
               <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
             </Button>
+            {canViewLeadership && <a href="/follow-up/leadership" className="inline-flex items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-sm text-violet-200 hover:bg-violet-500/20">Leadership Dashboard</a>}
             <a href="/follow-up-tools" className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
               <PhoneCall size={15} className="mr-2" /> Calls & Tools
             </a>
