@@ -310,6 +310,7 @@ export interface FileRoutesByTo {
   '/visit': typeof VisitRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/follow-up': typeof AuthenticatedFollowUpRoute
+  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/sermons/$id': typeof SermonsIdRoute
