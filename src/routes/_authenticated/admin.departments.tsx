@@ -164,7 +164,7 @@ function DepartmentLeadershipPanel() {
   const { showToast } = useToastContext();
   const [departments, setDepartments] = useState<{id:string;name:string}[]>([]);
   const [profiles, setProfiles] = useState<{id:string;full_name:string|null;email:string|null}[]>([]);
-  const [leaders, setLeaders] = useState<Record<string,{leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[]>>({});
+  const [leaders, setLeaders] = useState<Record<string,{leader_ids:string[];user_id:string;full_name:string;email:string|null;is_active:boolean}[]>>({});
   const [selected, setSelected] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState(true);
   const load = useCallback(async () => {
@@ -179,7 +179,7 @@ function DepartmentLeadershipPanel() {
     setProfiles((people ?? []) as {id:string;full_name:string|null;email:string|null}[]);
     const evangelism = all.filter(d => ["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase()));
     const groups = [...all.filter(d => !["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase())), ...(evangelism.length ? [{id:evangelism.find(d=>d.name.trim().toLowerCase()==="evangelism and follow-up")?.id || evangelism[0].id,name:"Evangelism and Follow-up"}] : [])];
-    const results: Record<string,{leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[]> = {};
+    const results: Record<string,{leader_ids:string[];user_id:string;full_name:string;email:string|null;is_active:boolean}[]> = {};
     for (const group of groups) {
       const sourceIds = group.name === "Evangelism and Follow-up" ? evangelism.map(d=>d.id) : [group.id];
       const rows = (await Promise.all(sourceIds.map(async id => {
@@ -187,8 +187,12 @@ function DepartmentLeadershipPanel() {
         if (error) throw error;
         return (data ?? []) as {leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[];
       }))).flat();
-      const unique = new Map<string,typeof rows[number]>();
-      rows.forEach(row => { if (!unique.has(row.leader_id)) unique.set(row.leader_id,row); });
+      const unique = new Map<string,{leader_ids:string[];user_id:string;full_name:string;email:string|null;is_active:boolean}>();
+      rows.forEach(row => {
+        const existing = unique.get(row.user_id);
+        if (existing) existing.leader_ids.push(row.leader_id);
+        else unique.set(row.user_id,{leader_ids:[row.leader_id],user_id:row.user_id,full_name:row.full_name,email:row.email,is_active:row.is_active});
+      });
       results[group.id] = [...unique.values()];
     }
     setLeaders(results);
@@ -205,9 +209,11 @@ function DepartmentLeadershipPanel() {
     setSelected(current=>({...current,[departmentId]:""}));
     await load();
   };
-  const deactivate = async (leaderId:string) => {
-    const {error} = await supabase.rpc("set_department_leader_active",{p_leader_id:leaderId,p_active:false});
-    if (error) { showToast(error.message,"error"); return; }
+  const deactivate = async (leaderIds:string[]) => {
+    for (const leaderId of leaderIds) {
+      const {error} = await supabase.rpc("set_department_leader_active",{p_leader_id:leaderId,p_active:false});
+      if (error) { showToast(error.message,"error"); return; }
+    }
     showToast("Department leader deactivated","success");
     await load();
   };
@@ -219,9 +225,9 @@ function DepartmentLeadershipPanel() {
         const active = (leaders[group.id] ?? []).filter(l=>l.is_active);
         return <div key={group.id} className="rounded-xl border border-white/10 p-3">
           <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-white">{group.name}</h3><Badge variant="success">{active.length} active</Badge></div>
-          {active.map(leader=><div key={leader.leader_id} className="flex items-center justify-between gap-3 border-t border-white/10 py-2 mt-2">
+          {active.map(leader=><div key={leader.user_id} className="flex items-center justify-between gap-3 border-t border-white/10 py-2 mt-2">
             <span className="text-sm text-slate-200">{leader.full_name || leader.email || leader.user_id}</span>
-            <Button size="sm" variant="secondary" onClick={()=>void deactivate(leader.leader_id)}>Deactivate</Button>
+            <Button size="sm" variant="secondary" onClick={()=>void deactivate(leader.leader_ids)}>Deactivate</Button>
           </div>)}
           <div className="flex gap-2 mt-3">
             <select value={selected[group.id] ?? ""} onChange={e=>setSelected(current=>({...current,[group.id]:e.target.value}))} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm text-white">
