@@ -110,6 +110,46 @@ function DepartmentsAdminPage() {
       description="Create, edit and deactivate the units and teams members can serve in."
       actions={<Button onClick={() => setOpen(true)}><Plus size={14} /> New department</Button>}
     >
+      <Card className="mb-6">
+        <h2 className="text-base font-semibold text-white mb-2">Department leadership</h2>
+        <p className="text-xs text-slate-400 mb-4">Multiple people can lead a department. Evangelism and Evangelism and Follow-up share one leadership group.</p>
+        {leadershipGroups.length === 0 ? <p className="text-sm text-slate-400">Leadership groups will appear after the database migration is applied.</p> : (
+          <div className="space-y-3">
+            {leadershipGroups.map((group) => {
+              const leaders = appointments.filter((a) => a.group_id === group.id);
+              return <div key={group.id} className="rounded-xl border border-white/10 p-3">
+                <div className="font-medium text-white">{group.name}</div>
+                <div className="text-xs text-slate-500 mb-3">{leaders.length} active leader(s)</div>
+                {leaders.map((leader) => {
+                  const person = profileOptions.find((p) => p.id === leader.user_id);
+                  return <div key={leader.id} className="flex justify-between items-center py-2 border-t border-white/10">
+                    <span className="text-sm text-slate-200">{person?.full_name || person?.email || leader.user_id}</span>
+                    <Button size="sm" variant="secondary" onClick={async () => {
+                      const { error } = await supabase.rpc("set_department_leader" as never, { p_group_id: group.id, p_user_id: leader.user_id, p_active: false } as never);
+                      if (error) showToast(error.message, "error");
+                      else { showToast("Leader deactivated", "success"); await load(); }
+                    }}>Deactivate</Button>
+                  </div>;
+                })}
+                <div className="flex gap-2 mt-3">
+                  <select id={"leader-" + group.id} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm text-white">
+                    <option value="">Select a person...</option>
+                    {profileOptions.filter((p) => !leaders.some((a) => a.user_id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email || p.id}</option>)}
+                  </select>
+                  <Button size="sm" onClick={async () => {
+                    const select = document.getElementById("leader-" + group.id) as HTMLSelectElement | null;
+                    if (!select?.value) return;
+                    const { error } = await supabase.rpc("set_department_leader" as never, { p_group_id: group.id, p_user_id: select.value, p_active: true } as never);
+                    if (error) showToast(error.message, "error");
+                    else { showToast("Leader appointed", "success"); await load(); }
+                  }}>Appoint</Button>
+                </div>
+              </div>;
+            })}
+          </div>
+        )}
+      </Card>
+
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         <StatCard label="Departments" value={rows.length} />
         <StatCard label="Active" value={active.length} />
