@@ -1769,6 +1769,19 @@ export type Database = {
           status: string
         }[]
       }
+      get_follow_up_current_assignment: {
+        Args: { p_member_id: string }
+        Returns: {
+          assigned_to: string
+          created_at: string
+          due_date: string
+          id: string
+          notes: string
+          status: string
+          worker_email: string
+          worker_name: string
+        }[]
+      }
       get_follow_up_member_history: {
         Args: { p_member_id: string }
         Returns: {
@@ -1903,6 +1916,17 @@ export type Database = {
           outcome: string
           phone_primary: string
           status: string
+        }[]
+      }
+      get_my_recent_completed_follow_up_assignments: {
+        Args: { p_days?: number; p_limit?: number }
+        Returns: {
+          assignment_id: string
+          completed_at: string
+          first_name: string
+          last_name: string
+          member_id: string
+          membership_stage: string
         }[]
       }
       grant_super_admin_by_email: { Args: { p_email: string }; Returns: string }
