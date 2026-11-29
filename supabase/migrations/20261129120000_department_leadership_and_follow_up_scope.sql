@@ -222,23 +222,40 @@ BEGIN
     FROM public.profiles p
     JOIN public.department_members dm ON dm.member_id = p.member_id
     JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+    JOIN public.user_roles ur ON ur.user_id = p.id
     WHERE gd.group_id = v_group_id
       AND p.member_id IS NOT NULL
+      AND ur.role IN ('worker', 'pastoral_team', 'admin', 'super_admin')
   )
   SELECT
     w.id,
     w.display_name,
     w.email,
     (SELECT count(*) FROM public.follow_up_assignments a
-      WHERE a.assigned_to = w.id AND a.status = 'open')::bigint,
+      WHERE a.assigned_to = w.id AND a.status = 'open'
+        AND EXISTS (SELECT 1 FROM public.department_members dm
+          JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+          WHERE dm.member_id = a.member_id AND gd.group_id = v_group_id))::bigint,
     (SELECT count(*) FROM public.follow_up_assignments a
-      WHERE a.assigned_to = w.id AND a.status = 'open' AND a.due_date < CURRENT_DATE)::bigint,
+      WHERE a.assigned_to = w.id AND a.status = 'open' AND a.due_date < CURRENT_DATE
+        AND EXISTS (SELECT 1 FROM public.department_members dm
+          JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+          WHERE dm.member_id = a.member_id AND gd.group_id = v_group_id))::bigint,
     (SELECT count(*) FROM public.follow_up_assignments a
       WHERE a.assigned_to = w.id AND a.status = 'completed'
-        AND a.completed_at >= now() - interval '30 days')::bigint,
+        AND a.completed_at >= now() - interval '30 days'
+        AND EXISTS (SELECT 1 FROM public.department_members dm
+          JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+          WHERE dm.member_id = a.member_id AND gd.group_id = v_group_id))::bigint,
     (SELECT count(*) FROM public.follow_up_calls fc
-      WHERE fc.called_by = w.id AND fc.call_date >= now() - interval '7 days')::bigint,
-    (SELECT max(fc.call_date) FROM public.follow_up_calls fc WHERE fc.called_by = w.id)
+      WHERE fc.called_by = w.id AND fc.call_date >= now() - interval '7 days'
+        AND EXISTS (SELECT 1 FROM public.department_members dm
+          JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+          WHERE dm.member_id = fc.member_id AND gd.group_id = v_group_id))::bigint,
+    (SELECT max(fc.call_date) FROM public.follow_up_calls fc WHERE fc.called_by = w.id
+      AND EXISTS (SELECT 1 FROM public.department_members dm
+        JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+        WHERE dm.member_id = fc.member_id AND gd.group_id = v_group_id))
   FROM workers w
   ORDER BY w.display_name;
 END;
@@ -283,10 +300,15 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.members
-    WHERE id = p_member_id AND membership_status = 'active'
+    SELECT 1
+    FROM public.members m
+    JOIN public.department_members dm ON dm.member_id = m.id
+    JOIN public.department_leadership_group_departments gd ON gd.department_id = dm.department_id
+    WHERE m.id = p_member_id
+      AND m.membership_status = 'active'
+      AND gd.group_id = v_group_id
   ) THEN
-    RAISE EXCEPTION 'active member not found';
+    RAISE EXCEPTION 'active Evangelism / Follow-up member not found';
   END IF;
 
   IF NOT EXISTS (
