@@ -191,13 +191,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  WITH scoped_members AS (
-    SELECT DISTINCT dm.member_id
-    FROM public.department_leadership_group_departments gd
-    JOIN public.department_members dm ON dm.department_id = gd.department_id
-    WHERE gd.group_id = v_group_id
-  ),
-  workers AS (
+  WITH workers AS (
     SELECT DISTINCT p.id, COALESCE(NULLIF(trim(p.full_name), ''), p.email) AS display_name, p.email
     FROM public.profiles p
     JOIN public.department_members dm ON dm.member_id = p.member_id
@@ -209,19 +203,17 @@ BEGIN
     w.id,
     w.display_name,
     w.email,
-    count(a.id) FILTER (WHERE a.status = 'open')::bigint,
-    count(a.id) FILTER (WHERE a.status = 'open' AND a.due_date < CURRENT_DATE)::bigint,
-    count(a.id) FILTER (WHERE a.status = 'completed' AND a.completed_at >= now() - interval '30 days')::bigint,
-    count(fc.id) FILTER (WHERE fc.call_date >= now() - interval '7 days')::bigint,
-    max(fc.call_date)
+    (SELECT count(*) FROM public.follow_up_assignments a
+      WHERE a.assigned_to = w.id AND a.status = 'open')::bigint,
+    (SELECT count(*) FROM public.follow_up_assignments a
+      WHERE a.assigned_to = w.id AND a.status = 'open' AND a.due_date < CURRENT_DATE)::bigint,
+    (SELECT count(*) FROM public.follow_up_assignments a
+      WHERE a.assigned_to = w.id AND a.status = 'completed'
+        AND a.completed_at >= now() - interval '30 days')::bigint,
+    (SELECT count(*) FROM public.follow_up_calls fc
+      WHERE fc.called_by = w.id AND fc.call_date >= now() - interval '7 days')::bigint,
+    (SELECT max(fc.call_date) FROM public.follow_up_calls fc WHERE fc.called_by = w.id)
   FROM workers w
-  LEFT JOIN public.follow_up_assignments a
-    ON a.assigned_to = w.id
-   AND a.member_id IN (SELECT sm.member_id FROM scoped_members sm)
-  LEFT JOIN public.follow_up_calls fc
-    ON fc.called_by = w.id
-   AND fc.member_id IN (SELECT sm.member_id FROM scoped_members sm)
-  GROUP BY w.id, w.display_name, w.email
   ORDER BY w.display_name;
 END;
 $$;
@@ -269,15 +261,6 @@ BEGIN
     WHERE id = p_member_id AND membership_status = 'active'
   ) THEN
     RAISE EXCEPTION 'active member not found';
-  END IF;
-
-  IF v_group_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1
-    FROM public.department_leadership_group_departments gd
-    JOIN public.department_members dm ON dm.department_id = gd.department_id
-    WHERE gd.group_id = v_group_id AND dm.member_id = p_member_id
-  ) THEN
-    RAISE EXCEPTION 'member is outside the Evangelism / Follow-up department';
   END IF;
 
   IF NOT EXISTS (
