@@ -108,8 +108,7 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.is_active_department_leader(uuid, uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.is_active_department_leader(uuid, uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.is_active_department_leader(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.set_department_leader(
   p_group_id uuid,
