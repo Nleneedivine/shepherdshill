@@ -97,6 +97,8 @@ function DepartmentsAdminPage() {
       description="Create, edit and deactivate the units and teams members can serve in."
       actions={<Button onClick={() => setOpen(true)}><Plus size={14} /> New department</Button>}
     >
+      <DepartmentLeadershipPanel />
+
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         <StatCard label="Departments" value={rows.length} />
         <StatCard label="Active" value={active.length} />
@@ -155,4 +157,81 @@ function DepartmentsAdminPage() {
       </Modal>
     </AdminShell>
   );
+}
+
+
+function DepartmentLeadershipPanel() {
+  const { showToast } = useToastContext();
+  const [departments, setDepartments] = useState<{id:string;name:string}[]>([]);
+  const [profiles, setProfiles] = useState<{id:string;full_name:string|null;email:string|null}[]>([]);
+  const [leaders, setLeaders] = useState<Record<string,{leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[]>>({});
+  const [selected, setSelected] = useState<Record<string,string>>({});
+  const [busy, setBusy] = useState(true);
+  const load = useCallback(async () => {
+    setBusy(true);
+    const [{data: depts,error: deptError},{data: people,error: peopleError}] = await Promise.all([
+      supabase.from("departments").select("id,name").eq("is_active",true).order("name"),
+      supabase.from("profiles").select("id,full_name,email").order("full_name"),
+    ]);
+    if (deptError || peopleError) { showToast(deptError?.message || peopleError?.message || "Could not load leadership data","error"); setBusy(false); return; }
+    const all = (depts ?? []) as {id:string;name:string}[];
+    setDepartments(all);
+    setProfiles((people ?? []) as {id:string;full_name:string|null;email:string|null}[]);
+    const evangelism = all.filter(d => ["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase()));
+    const groups = [...all.filter(d => !["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase())), ...(evangelism.length ? [{id:evangelism.find(d=>d.name.trim().toLowerCase()==="evangelism and follow-up")?.id || evangelism[0].id,name:"Evangelism and Follow-up"}] : [])];
+    const results: Record<string,{leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[]> = {};
+    for (const group of groups) {
+      const sourceIds = group.name === "Evangelism and Follow-up" ? evangelism.map(d=>d.id) : [group.id];
+      const rows = (await Promise.all(sourceIds.map(async id => {
+        const {data,error} = await supabase.rpc("get_department_leaders",{p_department_id:id});
+        if (error) throw error;
+        return (data ?? []) as {leader_id:string;user_id:string;full_name:string;email:string|null;is_active:boolean}[];
+      }))).flat();
+      const unique = new Map<string,typeof rows[number]>();
+      rows.forEach(row => { if (!unique.has(row.leader_id)) unique.set(row.leader_id,row); });
+      results[group.id] = [...unique.values()];
+    }
+    setLeaders(results);
+    setBusy(false);
+  }, [showToast]);
+  useEffect(() => { void load().catch(err => { showToast(err instanceof Error ? err.message : "Could not load leaders","error"); setBusy(false); }); }, [load]);
+  const groups = [...departments.filter(d => !["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase())), ...(departments.some(d => ["evangelism","evangelism and follow-up"].includes(d.name.trim().toLowerCase())) ? [{id:departments.find(d=>d.name.trim().toLowerCase()==="evangelism and follow-up")?.id || departments.find(d=>d.name.trim().toLowerCase()==="evangelism")!.id,name:"Evangelism and Follow-up"}] : [])];
+  const appoint = async (departmentId:string) => {
+    const userId = selected[departmentId];
+    if (!userId) return;
+    const {error} = await supabase.rpc("appoint_department_leader",{p_department_id:departmentId,p_user_id:userId});
+    if (error) { showToast(error.message,"error"); return; }
+    showToast("Department leader appointed","success");
+    setSelected(current=>({...current,[departmentId]:""}));
+    await load();
+  };
+  const deactivate = async (leaderId:string) => {
+    const {error} = await supabase.rpc("set_department_leader_active",{p_leader_id:leaderId,p_active:false});
+    if (error) { showToast(error.message,"error"); return; }
+    showToast("Department leader deactivated","success");
+    await load();
+  };
+  return <Card className="mb-6">
+    <h2 className="text-base font-semibold text-white mb-1">Department leadership</h2>
+    <p className="text-xs text-slate-400 mb-4">Appoint leaders independently of department membership. Evangelism and Evangelism and Follow-up share one leadership team and use the existing department-leader records.</p>
+    {busy ? <div className="flex justify-center py-6"><Spinner /></div> : <div className="space-y-3">
+      {groups.map(group => {
+        const active = (leaders[group.id] ?? []).filter(l=>l.is_active);
+        return <div key={group.id} className="rounded-xl border border-white/10 p-3">
+          <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold text-white">{group.name}</h3><Badge variant="success">{active.length} active</Badge></div>
+          {active.map(leader=><div key={leader.leader_id} className="flex items-center justify-between gap-3 border-t border-white/10 py-2 mt-2">
+            <span className="text-sm text-slate-200">{leader.full_name || leader.email || leader.user_id}</span>
+            <Button size="sm" variant="secondary" onClick={()=>void deactivate(leader.leader_id)}>Deactivate</Button>
+          </div>)}
+          <div className="flex gap-2 mt-3">
+            <select value={selected[group.id] ?? ""} onChange={e=>setSelected(current=>({...current,[group.id]:e.target.value}))} className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0D1117] px-3 py-2 text-sm text-white">
+              <option value="">Select a person...</option>
+              {profiles.filter(p=>!active.some(l=>l.user_id===p.id)).map(p=><option key={p.id} value={p.id}>{p.full_name || p.email || p.id}</option>)}
+            </select>
+            <Button size="sm" disabled={!selected[group.id]} onClick={()=>void appoint(group.id)}>Appoint</Button>
+          </div>
+        </div>;
+      })}
+    </div>}
+  </Card>;
 }
