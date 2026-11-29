@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, BarChart3, Clock3, Phone, RefreshCw, Users } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, Card } from "@/components/ds";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -26,7 +26,7 @@ function FollowUpLeadershipDashboard() {
   const isLoading=overview.isLoading||workers.isLoading||assignments.isLoading||calls.isLoading;
   const error=overview.error||workers.error||assignments.error||calls.error;
   const refresh=()=>{void Promise.all([overview.refetch(),workers.refetch(),assignments.refetch(),calls.refetch()]);};
-  const stat=(label:string,value:number|undefined,icon:React.ReactNode)=> <Card><div className="flex items-center gap-2 text-xs text-slate-400">{icon}{label}</div><div className="mt-2 text-2xl font-bold text-white">{value ?? "—"}</div></Card>;
+  const stat=(label:string,value:number|undefined,icon:ReactNode)=> <Card><div className="flex items-center gap-2 text-xs text-slate-400">{icon}{label}</div><div className="mt-2 text-2xl font-bold text-white">{value ?? "—"}</div></Card>;
   return <main className="min-h-screen px-4 py-6 text-white" style={{backgroundColor:"#080c16"}}>
     <div className="mx-auto max-w-6xl">
       <Link to="/follow-up" className="mb-4 inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ArrowLeft size={14}/> Follow-Up Hub</Link>
