@@ -153,6 +153,33 @@ GRANT EXECUTE ON FUNCTION public.set_department_leader(uuid, uuid, boolean) TO a
 
 -- Leaders can see a department-scoped worker summary. For the unified group,
 -- members from both source department records are included.
+
+CREATE OR REPLACE FUNCTION public.can_access_follow_up_leadership()
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN RETURN false; END IF;
+  RETURN public.has_role(v_uid, 'admin')
+    OR public.has_role(v_uid, 'super_admin')
+    OR EXISTS (
+      SELECT 1 FROM public.department_leader_appointments a
+      JOIN public.department_leadership_groups g ON g.id = a.group_id
+      WHERE a.user_id = v_uid
+        AND a.deactivated_at IS NULL
+        AND g.slug = 'evangelism-follow-up'
+    );
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.can_access_follow_up_leadership() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_access_follow_up_leadership() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.get_follow_up_leadership_summary()
 RETURNS TABLE (
   worker_id uuid,
