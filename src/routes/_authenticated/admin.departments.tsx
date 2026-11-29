@@ -13,6 +13,10 @@ export const Route = createFileRoute("/_authenticated/admin/departments")({
   component: DepartmentsAdminPage,
 });
 
+interface LeadershipGroup { id: string; name: string; slug: string; }
+interface LeaderAppointment { id: string; group_id: string; user_id: string; }
+interface ProfileOption { id: string; full_name: string | null; email: string | null; }
+
 interface DeptRow {
   id: string;
   name: string;
@@ -30,13 +34,22 @@ function DepartmentsAdminPage() {
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [leadershipGroups, setLeadershipGroups] = useState<LeadershipGroup[]>([]);
+  const [appointments, setAppointments] = useState<LeaderAppointment[]>([]);
+  const [profileOptions, setProfileOptions] = useState<ProfileOption[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: depts }, { data: links }] = await Promise.all([
+    const [{ data: depts }, { data: links }, { data: groups }, { data: leaders }, { data: profiles }] = await Promise.all([
       supabase.from("departments").select("id, name, description, icon, is_active").order("name"),
       supabase.from("department_members").select("department_id"),
+      supabase.from("department_leadership_groups").select("id, name, slug").order("name"),
+      supabase.from("department_leader_appointments").select("id, group_id, user_id").is("deactivated_at", null),
+      supabase.from("profiles").select("id, full_name, email").order("full_name"),
     ]);
+    setLeadershipGroups((groups ?? []) as LeadershipGroup[]);
+    setAppointments((leaders ?? []) as LeaderAppointment[]);
+    setProfileOptions((profiles ?? []) as ProfileOption[]);
     const counts = new Map<string, number>();
     for (const l of (links ?? []) as { department_id: string }[]) {
       counts.set(l.department_id, (counts.get(l.department_id) ?? 0) + 1);
