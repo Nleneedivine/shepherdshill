@@ -23,7 +23,6 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-passw
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AuthenticatedFollowUpToolsRouteImport } from './routes/_authenticated/follow-up-tools'
 import { Route as AuthenticatedFollowUpRouteImport } from './routes/_authenticated/follow-up'
-import { Route as AuthenticatedFollowUpLeadershipRouteImport } from './routes/_authenticated/follow-up.leadership'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
@@ -36,6 +35,7 @@ import { Route as AuthenticatedSuperAdminContentRouteImport } from './routes/_au
 import { Route as AuthenticatedSuperAdminBranchesRouteImport } from './routes/_authenticated/super-admin.branches'
 import { Route as AuthenticatedSuperAdminAuditRouteImport } from './routes/_authenticated/super-admin.audit'
 import { Route as AuthenticatedMembersIdRouteImport } from './routes/_authenticated/members.$id'
+import { Route as AuthenticatedFollowUpLeadershipRouteImport } from './routes/_authenticated/follow-up.leadership'
 import { Route as AuthenticatedAdminVerificationsRouteImport } from './routes/_authenticated/admin.verifications'
 import { Route as AuthenticatedAdminTransfersRouteImport } from './routes/_authenticated/admin.transfers'
 import { Route as AuthenticatedAdminSpiritualJourneyRouteImport } from './routes/_authenticated/admin.spiritual-journey'
@@ -118,11 +118,6 @@ const AuthenticatedFollowUpRoute = AuthenticatedFollowUpRouteImport.update({
   path: '/follow-up',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedFollowUpLeadershipRoute = AuthenticatedFollowUpLeadershipRouteImport.update({
-  id: '/follow-up/leadership',
-  path: '/follow-up/leadership',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -193,6 +188,12 @@ const AuthenticatedMembersIdRoute = AuthenticatedMembersIdRouteImport.update({
   path: '/members/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFollowUpLeadershipRoute =
+  AuthenticatedFollowUpLeadershipRouteImport.update({
+    id: '/leadership',
+    path: '/leadership',
+    getParentRoute: () => AuthenticatedFollowUpRoute,
+  } as any)
 const AuthenticatedAdminVerificationsRoute =
   AuthenticatedAdminVerificationsRouteImport.update({
     id: '/admin/verifications',
@@ -270,8 +271,7 @@ export interface FileRoutesByFullPath {
   '/unauthorized': typeof UnauthorizedRoute
   '/visit': typeof VisitRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/follow-up': typeof AuthenticatedFollowUpRoute
-  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
+  '/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
@@ -286,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/admin/spiritual-journey': typeof AuthenticatedAdminSpiritualJourneyRoute
   '/admin/transfers': typeof AuthenticatedAdminTransfersRoute
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
+  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
@@ -309,8 +310,7 @@ export interface FileRoutesByTo {
   '/unauthorized': typeof UnauthorizedRoute
   '/visit': typeof VisitRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/follow-up': typeof AuthenticatedFollowUpRoute
-  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
+  '/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/sermons/$id': typeof SermonsIdRoute
@@ -324,6 +324,7 @@ export interface FileRoutesByTo {
   '/admin/spiritual-journey': typeof AuthenticatedAdminSpiritualJourneyRoute
   '/admin/transfers': typeof AuthenticatedAdminTransfersRoute
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
+  '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
@@ -349,8 +350,7 @@ export interface FileRoutesById {
   '/unauthorized': typeof UnauthorizedRoute
   '/visit': typeof VisitRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/follow-up': typeof AuthenticatedFollowUpRoute
-  '/_authenticated/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
+  '/_authenticated/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/_authenticated/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
@@ -365,6 +365,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/spiritual-journey': typeof AuthenticatedAdminSpiritualJourneyRoute
   '/_authenticated/admin/transfers': typeof AuthenticatedAdminTransfersRoute
   '/_authenticated/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
+  '/_authenticated/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
   '/_authenticated/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/_authenticated/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
@@ -405,6 +406,7 @@ export interface FileRouteTypes {
     | '/admin/spiritual-journey'
     | '/admin/transfers'
     | '/admin/verifications'
+    | '/follow-up/leadership'
     | '/members/$id'
     | '/super-admin/audit'
     | '/super-admin/branches'
@@ -442,6 +444,7 @@ export interface FileRouteTypes {
     | '/admin/spiritual-journey'
     | '/admin/transfers'
     | '/admin/verifications'
+    | '/follow-up/leadership'
     | '/members/$id'
     | '/super-admin/audit'
     | '/super-admin/branches'
@@ -481,6 +484,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/spiritual-journey'
     | '/_authenticated/admin/transfers'
     | '/_authenticated/admin/verifications'
+    | '/_authenticated/follow-up/leadership'
     | '/_authenticated/members/$id'
     | '/_authenticated/super-admin/audit'
     | '/_authenticated/super-admin/branches'
@@ -692,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMembersIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/follow-up/leadership': {
+      id: '/_authenticated/follow-up/leadership'
+      path: '/leadership'
+      fullPath: '/follow-up/leadership'
+      preLoaderRoute: typeof AuthenticatedFollowUpLeadershipRouteImport
+      parentRoute: typeof AuthenticatedFollowUpRoute
+    }
     '/_authenticated/admin/verifications': {
       id: '/_authenticated/admin/verifications'
       path: '/admin/verifications'
@@ -772,6 +783,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedFollowUpRouteChildren {
+  AuthenticatedFollowUpLeadershipRoute: typeof AuthenticatedFollowUpLeadershipRoute
+}
+
+const AuthenticatedFollowUpRouteChildren: AuthenticatedFollowUpRouteChildren = {
+  AuthenticatedFollowUpLeadershipRoute: AuthenticatedFollowUpLeadershipRoute,
+}
+
+const AuthenticatedFollowUpRouteWithChildren =
+  AuthenticatedFollowUpRoute._addFileChildren(
+    AuthenticatedFollowUpRouteChildren,
+  )
+
 interface AuthenticatedSuperAdminRouteChildren {
   AuthenticatedSuperAdminAuditRoute: typeof AuthenticatedSuperAdminAuditRoute
   AuthenticatedSuperAdminBranchesRoute: typeof AuthenticatedSuperAdminBranchesRoute
@@ -804,8 +828,7 @@ const AuthenticatedSuperAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedFollowUpRoute: typeof AuthenticatedFollowUpRoute
-  AuthenticatedFollowUpLeadershipRoute: typeof AuthenticatedFollowUpLeadershipRoute
+  AuthenticatedFollowUpRoute: typeof AuthenticatedFollowUpRouteWithChildren
   AuthenticatedFollowUpToolsRoute: typeof AuthenticatedFollowUpToolsRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRouteWithChildren
   AuthenticatedAdminDepartmentsRoute: typeof AuthenticatedAdminDepartmentsRoute
@@ -825,8 +848,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedFollowUpRoute: AuthenticatedFollowUpRoute,
-  AuthenticatedFollowUpLeadershipRoute: AuthenticatedFollowUpLeadershipRoute,
+  AuthenticatedFollowUpRoute: AuthenticatedFollowUpRouteWithChildren,
   AuthenticatedFollowUpToolsRoute: AuthenticatedFollowUpToolsRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRouteWithChildren,
   AuthenticatedAdminDepartmentsRoute: AuthenticatedAdminDepartmentsRoute,
