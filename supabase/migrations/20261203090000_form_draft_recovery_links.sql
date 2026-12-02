@@ -16,3 +16,9 @@ CREATE POLICY "Admins manage draft recovery links"
   USING (public.is_admin(auth.uid()))
   WITH CHECK (public.is_admin(auth.uid()));
 CREATE INDEX form_draft_recovery_tokens_draft_idx ON public.form_draft_recovery_tokens(draft_id);
+
+-- Admins may reopen an expired draft; applicants still cannot update another user's row.
+CREATE POLICY "Admins restore abandoned drafts"
+  ON public.form_drafts FOR UPDATE TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
