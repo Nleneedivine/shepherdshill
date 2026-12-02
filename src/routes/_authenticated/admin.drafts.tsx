@@ -74,7 +74,8 @@ function DraftsPage() {
   const [filter, setFilter] = useState<DraftFilter>("all");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);\n  const [recoveringId, setRecoveringId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [recoveringId, setRecoveringId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
