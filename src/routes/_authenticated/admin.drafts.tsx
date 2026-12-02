@@ -26,6 +26,10 @@ interface DraftRow {
   created_at: string;
   expires_at: string | null;
 }
+interface DepartmentRow {
+  id: string;
+  name: string;
+}
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
@@ -35,6 +39,17 @@ function fmtValue(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => (x && typeof x === "object" ? Object.values(x).filter(Boolean).join(" · ") : String(x))).join(", ");
   if (v && typeof v === "object") return Object.entries(v).filter(([, x]) => !isEmptyValue(x)).map(([k, x]) => `${k}: ${String(x)}`).join(", ");
   return String(v);
+}
+
+function fmtDepartmentValues(value: unknown, departmentNames: Record<string, string>): string {
+  if (!Array.isArray(value)) return fmtValue(value);
+  return value
+    .map((id) => {
+      if (id && typeof id === "object") return Object.values(id).filter(Boolean).join(" · ");
+      const key = String(id);
+      return departmentNames[key] ?? key;
+    })
+    .join(", ");
 }
 
 const FILTERS: { key: DraftFilter; label: string }[] = [
@@ -69,6 +84,7 @@ function DraftsPage() {
   const { user, logout } = useAuth();
   const { showToast } = useToastContext();
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
+  const [departmentNames, setDepartmentNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<DraftFilter>("all");
@@ -87,6 +103,14 @@ function DraftsPage() {
         .order("last_saved_at", { ascending: false });
       if (err) throw err;
       setDrafts((data ?? []) as DraftRow[]);
+
+      // Resolve saved department IDs for display only; never rewrite the original draft payload.
+      const { data: departments, error: departmentsError } = await supabase
+        .from("departments")
+        .select("id, name");
+      if (!departmentsError && departments) {
+        setDepartmentNames(Object.fromEntries((departments as DepartmentRow[]).map((department) => [department.id, department.name])));
+      }
     } catch {
       setError("Couldn't load drafts. Please try again.");
     } finally {
@@ -282,7 +306,7 @@ function DraftsPage() {
                           <div key={k} className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-2 text-xs">
                             <dt className="text-slate-500">{label}</dt>
                             <dd className={`min-w-0 break-words ${empty ? "text-rose-300/70 italic" : "text-slate-200"}`}>
-                              {empty ? "Missing" : k === "photoPreview" ? "Uploaded (shown above)" : fmtValue(v)}
+                              {empty ? "Missing" : k === "photoPreview" ? "Uploaded (shown above)" : k === "departmentIds" ? fmtDepartmentValues(v, departmentNames) : fmtValue(v)}
                             </dd>
                           </div>
                         );
