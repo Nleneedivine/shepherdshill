@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Copy, LayoutDashboard, MessageCircle, Search, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
+import { Copy, LayoutDashboard, Link2, MessageCircle, Search, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
 import { AppLayout, PageWrapper, Card, Button, Badge, EmptyState, StatCard, Spinner, Modal } from "@/components/ds";
 import { REGISTRATION_DRAFT_KEY, SECTIONS, draftEmail, draftName, draftPhone, draftPhoto, draftCompleteness, isEmptyValue, isExpired, matchesFilter, progressBand, whatsappNumber, type DraftFilter } from "@/lib/draftRecovery";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,6 +91,7 @@ function DraftsPage() {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [recoveringId, setRecoveringId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -143,6 +144,45 @@ function DraftsPage() {
       () => showToast("Phone copied", "success"),
       () => showToast("Couldn't copy phone", "error"),
     );
+  };
+
+  const createRecoveryLink = async (draft: DraftRow) => {
+    if (!user?.id) {
+      showToast("Your admin session could not be verified. Please sign in again.", "error");
+      return;
+    }
+    setRecoveringId(draft.id);
+    try {
+      const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = Array.from(tokenBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const tokenHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error: restoreError } = await supabase.from("form_drafts" as never)
+        .update({ expires_at: expiresAt, last_saved_at: new Date().toISOString() } as never)
+        .eq("id" as never, draft.id as never);
+      if (restoreError) throw restoreError;
+
+      // Rotate prior links so only the newest link remains valid.
+      await supabase.from("form_draft_recovery_tokens" as never)
+        .update({ revoked_at: new Date().toISOString() } as never)
+        .eq("draft_id" as never, draft.id as never)
+        .is("revoked_at" as never, null as never);
+
+      const { error: tokenError } = await supabase.from("form_draft_recovery_tokens" as never)
+        .insert({ draft_id: draft.id, token_hash: tokenHash, created_by: user.id, expires_at: expiresAt } as never);
+      if (tokenError) throw tokenError;
+
+      const link = `${window.location.origin}/register?recover=${token}`;
+      await navigator.clipboard.writeText(link);
+      setDrafts((items) => items.map((item) => item.id === draft.id ? { ...item, expires_at: expiresAt } : item));
+      showToast("Draft restored. Secure resume link copied.", "success");
+    } catch {
+      showToast("Couldn't create a recovery link. Please try again.", "error");
+    } finally {
+      setRecoveringId(null);
+    }
   };
 
   const remove = async (id: string) => {
@@ -316,7 +356,14 @@ function DraftsPage() {
                 );
               })}
 
-              <div className="border-t border-white/10 pt-3 text-right">
+              <div className="border-t border-white/10 pt-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-left">
+                  <Button size="sm" variant="secondary" onClick={() => void createRecoveryLink(open)} disabled={recoveringId === open.id}>
+                    <Link2 size={14} className="mr-1.5" />{recoveringId === open.id ? "Creating link…" : "Restore & copy resume link"}
+                  </Button>
+                  <p className="mt-1 text-xs text-slate-500">Reopens the draft for 30 days. The applicant can resume on another device using this private link.</p>
+                </div>
+                <div className="text-right">
                 {confirmDelete ? (
                   <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-400">
                     <span>Permanently delete this draft? This can't be undone.</span>
@@ -328,6 +375,7 @@ function DraftsPage() {
                     <Trash2 size={12} className="mr-1" />Delete draft…
                   </button>
                 )}
+                </div>
               </div>
             </div>
           );

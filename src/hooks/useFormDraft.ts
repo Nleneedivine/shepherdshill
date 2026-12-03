@@ -53,6 +53,32 @@ export function useFormDraft(formKey: string): UseFormDraftReturn {
 
         userIdRef.current = uid;
 
+        // A recovery link is a bearer credential. Resolve it server-side; never expose
+        // draft rows through public table policies. The recovered data is then saved
+        // under this visitor's own anonymous auth identity by the normal autosave.
+        const recoveryToken = typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("recover")
+          : null;
+        if (recoveryToken && formKey === "registration") {
+          const { data: recovered, error: recoveryError } = await supabase.functions.invoke(
+            "recover-registration-draft",
+            { body: { token: recoveryToken } },
+          );
+          if (!recoveryError && recovered?.formData && !cancelled) {
+            setDraft({
+              formKey,
+              formData: recovered.formData,
+              currentStep: recovered.currentStep ?? 1,
+              completenessScore: 0,
+              lastSavedAt: new Date(),
+            });
+            // Remove the bearer token from the address bar after successful recovery.
+            window.history.replaceState({}, "", window.location.pathname);
+            setIsDraftLoading(false);
+            return;
+          }
+        }
+
         let row: {
           form_data?: Record<string, unknown>;
           current_step?: number;
