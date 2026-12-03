@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -192,6 +192,7 @@ const selectTriggerClassName =
   "w-full mt-1 h-11 rounded-xl border border-white/15 bg-[#0D1117] px-3 text-sm text-white shadow-sm hover:bg-[#121821] focus:ring-2 focus:ring-white/20";
 
 function FollowUpHub() {
+  const isLeadershipRoute = useRouterState({ select: (state) => state.location.pathname === "/follow-up/leadership" });
   const { showToast } = useToastContext();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -287,6 +288,10 @@ function FollowUpHub() {
   }));
   const workerDueToday = (myAssignments ?? []).filter(a => a.assignment_due_date === new Date().toISOString().slice(0,10)).length;
   const workerOverdue = (myAssignments ?? []).filter(a => a.is_overdue).length;
+
+  // This file is also the layout parent for /follow-up/leadership.
+  // Render the nested leadership route instead of the worker dashboard on that URL.
+  if (isLeadershipRoute) return <Outlet />;
 
   if (isLoading) {
     return (
