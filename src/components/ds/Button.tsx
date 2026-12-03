@@ -37,13 +37,12 @@ const iconSizeClasses: Record<ButtonSize, string> = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { variant = "primary", size = "md", type = "button", loading, isIcon, className, children, disabled, ...props },
+    { variant = "primary", size = "md", loading, isIcon, className, children, disabled, ...props },
     ref,
   ) => {
     return (
       <button
         ref={ref}
-        type={type}
         disabled={disabled || loading}
         className={cn(
           "relative inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60 disabled:pointer-events-none",
