@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Recovery handler regression tests execute the existing Edge Function source against an in-memory client; live recovery checks use disposable synthetic drafts so applicant records remain untouched.
