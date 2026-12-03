@@ -5,6 +5,7 @@ import {
   Users2, ShieldCheck, Home, UserCog, ScanLine, Wallet, Sparkles,
 } from "lucide-react";
 import { AppLayout, Card, StatCard, PageWrapper, Button, Badge, Avatar } from "@/components/ds";
+import { ADMIN_NAV } from "@/features/admin/AdminShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { isAdmin as roleIsAdmin, isPastoral, satisfiesAny } from "@/lib/roles";
@@ -65,7 +66,7 @@ function HealthRing({ score }: { score: number }) {
 
 function DashboardPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [stats, setStats] = useState({ members: 0, pending: 0, cellGroups: 0, branches: 0, incomplete: 0 });
   const [schemeName, setSchemeName] = useState<string>("");
   const [groupTally, setGroupTally] = useState<GroupTally[]>([]);
@@ -151,6 +152,17 @@ function DashboardPage() {
     navigate({ to: "/auth" });
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#080c16" }}>
+        <div className="flex items-center gap-3 text-sm text-slate-400" role="status" aria-live="polite">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-400 border-t-transparent" />
+          Loading your dashboard...
+        </div>
+      </div>
+    );
+  }
+
   if (isCellLeader) {
     return (
       <AppLayout
@@ -233,16 +245,12 @@ function DashboardPage() {
     <AppLayout
       title="Dashboard"
       breadcrumb={[{ label: "Home", href: "/dashboard" }, { label: "Dashboard" }]}
-      navItems={[
-        { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-        { label: "Members", href: "/members", icon: Users },
-        ...(isAdmin
-          ? [
-              { label: "Verifications", href: "/admin/verifications", icon: ShieldCheck },
-              { label: TERMS.CELL_GROUPS, href: "/admin/house-fellowship", icon: Home },
-            ]
-          : []),
-      ]}
+      navItems={isAdmin
+        ? ADMIN_NAV.map((item) => ({ ...item, active: item.href === "/dashboard" }))
+        : [
+            { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, active: true },
+            { label: "Members", href: "/members", icon: Users },
+          ]}
       userProfile={{
         name: user?.profile?.full_name ?? user?.email ?? "User",
         email: user?.email ?? "",
