@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, BarChart3, Clock3, Phone, RefreshCw, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, Card } from "@/components/ds";
@@ -12,20 +12,49 @@ export const Route = createFileRoute("/_authenticated/follow-up/leadership")({
 
 type Overview = { open_assignments:number; overdue_assignments:number; completed_assignments:number; call_attempts:number; attention_reports:number; active_workers:number };
 type Worker = { user_id:string; full_name:string; email:string; open_assignments:number; overdue_assignments:number; completed_assignments:number; call_attempts:number; last_call_at:string|null };
-type Assignment = { assignment_id:string; member_id:string; member_name:string; phone_primary:string|null; membership_stage:string; worker_name:string; assigned_by_name:string; due_date:string|null; status:string; notes:string|null; assigned_at:string; last_call_at:string|null; last_call_outcome:string|null; last_call_status:string|null; next_follow_up_date:string|null };
+type WorkerOption = { user_id:string; full_name:string; email:string|null };
+type Assignment = { assignment_id:string; member_id:string; member_name:string; phone_primary:string|null; membership_stage:string; assigned_to:string; worker_name:string; assigned_by_name:string; due_date:string|null; status:string; notes:string|null; assigned_at:string; last_call_at:string|null; last_call_outcome:string|null; last_call_status:string|null; next_follow_up_date:string|null };
 type Call = { call_id:string; member_id:string; member_name:string; phone_primary:string|null; worker_name:string; call_date:string; outcome:string; status:string; notes:string|null; next_follow_up_date:string|null; needs_attention:boolean };
 
 function FollowUpLeadershipDashboard() {
+  const queryClient = useQueryClient();
   const [days,setDays] = useState(30);
   const [view,setView] = useState<"open"|"completed">("open");
   const [attentionOnly,setAttentionOnly] = useState(false);
+  const [workerSelections,setWorkerSelections] = useState<Record<string,string>>({});
+  const [dueDateSelections,setDueDateSelections] = useState<Record<string,string>>({});
+  const [noteSelections,setNoteSelections] = useState<Record<string,string>>({});
+  const [reassigningId,setReassigningId] = useState<string|null>(null);
+  const [assignmentFeedback,setAssignmentFeedback] = useState<string|null>(null);
   const overview = useQuery({queryKey:["fu-leadership-overview",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_overview",{p_days:days});if(error)throw error;return (data?.[0] ?? null) as Overview|null;}});
   const workers = useQuery({queryKey:["fu-leadership-workers",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_workers",{p_days:days});if(error)throw error;return (data ?? []) as Worker[];}});
+  const eligibleWorkers = useQuery({queryKey:["fu-leadership-eligible-workers"],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_workers" as never);if(error)throw error;return (data ?? []) as unknown as WorkerOption[];}});
   const assignments = useQuery({queryKey:["fu-leadership-assignments",view,days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_assignments",{p_view:view,p_days:days,p_limit:100});if(error)throw error;return (data ?? []) as Assignment[];}});
   const calls = useQuery({queryKey:["fu-leadership-calls",days,attentionOnly],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_calls",{p_days:days,p_attention_only:attentionOnly,p_limit:100});if(error)throw error;return (data ?? []) as Call[];}});
   const isLoading=overview.isLoading||workers.isLoading||assignments.isLoading||calls.isLoading;
   const error=overview.error||workers.error||assignments.error||calls.error;
-  const refresh=()=>{void Promise.all([overview.refetch(),workers.refetch(),assignments.refetch(),calls.refetch()]);};
+  const refresh=()=>{void Promise.all([overview.refetch(),workers.refetch(),assignments.refetch(),calls.refetch(),eligibleWorkers.refetch()]);};
+  const saveAssignment = async (assignment: Assignment) => {
+    const assignedTo = workerSelections[assignment.assignment_id] || assignment.assigned_to;
+    if (!assignedTo) { setAssignmentFeedback("Choose a Follow-Up worker first."); return; }
+    setReassigningId(assignment.assignment_id);
+    setAssignmentFeedback(null);
+    const { error } = await supabase.rpc("assign_follow_up" as never, {
+      p_member_id: assignment.member_id,
+      p_assigned_to: assignedTo,
+      p_due_date: dueDateSelections[assignment.assignment_id] || assignment.due_date || null,
+      p_notes: noteSelections[assignment.assignment_id] ?? assignment.notes ?? null,
+    } as never);
+    setReassigningId(null);
+    if (error) { setAssignmentFeedback(`Could not update ${assignment.member_name}: ${error.message}`); return; }
+    setAssignmentFeedback(`Assignment updated for ${assignment.member_name}.`);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["fu-leadership-assignments"] }),
+      queryClient.invalidateQueries({ queryKey: ["my-follow-up-assignments"] }),
+      queryClient.invalidateQueries({ queryKey: ["follow-up-queue"] }),
+      overview.refetch(), workers.refetch(), assignments.refetch(),
+    ]);
+  };
   const stat=(label:string,value:number|undefined,icon:ReactNode)=> <Card><div className="flex items-center gap-2 text-xs text-slate-400">{icon}{label}</div><div className="mt-2 text-2xl font-bold text-white">{value ?? "—"}</div></Card>;
   return <main className="min-h-screen px-4 py-6 text-white" style={{backgroundColor:"#080c16"}}>
     <div className="mx-auto max-w-6xl">
@@ -46,7 +75,7 @@ function FollowUpLeadershipDashboard() {
         </Card>
         <Card className="mb-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Follow-up assignments</h2><div className="flex gap-1 rounded-lg bg-white/5 p-1"><button onClick={()=>setView("open")} className={`rounded-md px-3 py-1.5 text-xs ${view==="open"?"bg-white/15 text-white":"text-slate-400"}`}>Open</button><button onClick={()=>setView("completed")} className={`rounded-md px-3 py-1.5 text-xs ${view==="completed"?"bg-white/15 text-white":"text-slate-400"}`}>Completed</button></div></div>
-          {(assignments.data??[]).length===0?<p className="py-5 text-center text-sm text-slate-500">No assignments in this view.</p>:<div className="space-y-2">{(assignments.data??[]).map(a=><details key={a.assignment_id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><span className="font-medium">{a.member_name}</span><span className="ml-2 text-xs text-slate-500">Assigned to {a.worker_name}</span></span><span className="text-xs text-slate-400">{a.due_date? `Due ${a.due_date}`:a.status}</span></summary><div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-xs text-slate-400 sm:grid-cols-2"><p>Phone: {a.phone_primary||"Not recorded"}</p><p>Assigned by: {a.assigned_by_name}</p><p>Stage: {a.membership_stage}</p><p>Last call: {a.last_call_at?new Date(a.last_call_at).toLocaleString():"No call logged"}</p><p>Last outcome: {a.last_call_outcome||"—"} / {a.last_call_status||"—"}</p><p>Next follow-up: {a.next_follow_up_date||"Not scheduled"}</p>{a.notes&&<p className="sm:col-span-2">Notes: {a.notes}</p>}</div></details>)}</div>}
+          {(assignments.data??[]).length===0?<p className="py-5 text-center text-sm text-slate-500">No assignments in this view.</p>:<div className="space-y-2">{(assignments.data??[]).map(a=><details key={a.assignment_id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><span className="font-medium">{a.member_name}</span><span className="ml-2 text-xs text-slate-500">Assigned to {a.worker_name}</span></span><span className="text-xs text-slate-400">{a.due_date? `Due ${a.due_date}`:a.status}</span></summary><div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-xs text-slate-400 sm:grid-cols-2"><p>Phone: {a.phone_primary||"Not recorded"}</p><p>Assigned by: {a.assigned_by_name}</p><p>Stage: {a.membership_stage}</p><p>Last call: {a.last_call_at?new Date(a.last_call_at).toLocaleString():"No call logged"}</p><p>Last outcome: {a.last_call_outcome||"—"} / {a.last_call_status||"—"}</p><p>Next follow-up: {a.next_follow_up_date||"Not scheduled"}</p>{a.notes&&<p className="sm:col-span-2">Notes: {a.notes}</p>}{a.status === "open" && <div className="sm:col-span-2 mt-2 grid gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-3 sm:grid-cols-[1fr_160px]"><label className="text-xs text-slate-400">Assign or reassign worker<select value={workerSelections[a.assignment_id] ?? a.assigned_to} onChange={e=>setWorkerSelections(current=>({...current,[a.assignment_id]:e.target.value}))} className="mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#0D1117] px-3 text-sm text-white"><option value="" disabled>Select worker</option>{(eligibleWorkers.data??[]).map(worker=><option key={worker.user_id} value={worker.user_id}>{worker.full_name}</option>)}</select></label><label className="text-xs text-slate-400">Due date<input type="date" value={dueDateSelections[a.assignment_id] ?? a.due_date ?? ""} onChange={e=>setDueDateSelections(current=>({...current,[a.assignment_id]:e.target.value}))} className="mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#0D1117] px-3 text-sm text-white"/></label><label className="text-xs text-slate-400 sm:col-span-2">Assignment note<input value={noteSelections[a.assignment_id] ?? a.notes ?? ""} onChange={e=>setNoteSelections(current=>({...current,[a.assignment_id]:e.target.value}))} placeholder="Optional instruction for the worker" className="mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#0D1117] px-3 text-sm text-white"/></label><div className="sm:col-span-2"><Button size="sm" onClick={()=>void saveAssignment(a)} disabled={reassigningId===a.assignment_id || eligibleWorkers.isLoading}>{reassigningId===a.assignment_id?"Saving…":"Save assignment"}</Button></div></div>}</div></details>)}</div>}{assignmentFeedback&&<p role="status" className="mt-3 text-xs text-slate-300">{assignmentFeedback}</p>}
         </Card>
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Call reports</h2><label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={attentionOnly} onChange={e=>setAttentionOnly(e.target.checked)}/> Needs attention only</label></div>
