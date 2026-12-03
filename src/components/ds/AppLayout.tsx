@@ -21,10 +21,10 @@ export function AppLayout({
   notificationCount,
 }: AppLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="dark relative min-h-screen w-full overflow-hidden" style={{ backgroundColor: "#080c16" }}>
-      {/* Ambient orbs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="orb-1 absolute top-0 left-64 h-96 w-96 rounded-full bg-violet-600 opacity-20 blur-3xl" />
         <div className="orb-2 absolute bottom-20 right-20 h-80 w-80 rounded-full bg-blue-600 opacity-20 blur-3xl" />
@@ -36,6 +36,8 @@ export function AppLayout({
         onToggle={() => setCollapsed((c) => !c)}
         navItems={navItems}
         userProfile={userProfile}
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
       />
 
       <div
@@ -51,6 +53,7 @@ export function AppLayout({
           notificationCount={notificationCount}
           userName={userProfile?.name}
           userAvatar={userProfile?.avatar}
+          onMenuClick={() => setMobileOpen(true)}
         />
         <main className="relative p-4 md:p-6">{children}</main>
       </div>
