@@ -20,7 +20,7 @@ import { AppLayout, PageWrapper } from "@/components/ds";
 import { useAuth } from "@/hooks/useAuth";
 import { TERMS } from "@/constants/terminology";
 
-const NAV = [
+export const ADMIN_NAV = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Members", href: "/members", icon: Users },
   { label: "Verifications", href: "/admin/verifications", icon: ShieldCheck },
@@ -55,7 +55,7 @@ export function AdminShell({ children, title, description, crumb, actions }: Adm
     <AppLayout
       title={title}
       breadcrumb={[{ label: "Home", href: "/dashboard" }, { label: "Admin" }, { label: crumb }]}
-      navItems={NAV.map((n) => ({ ...n, active: pathname.startsWith(n.href) }))}
+      navItems={ADMIN_NAV.map((n) => ({ ...n, active: pathname === n.href || pathname.startsWith(`${n.href}/`) }))}
       userProfile={{
         name: user?.profile?.full_name ?? user?.email ?? "User",
         email: user?.email ?? "",
