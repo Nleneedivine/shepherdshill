@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -330,7 +330,7 @@ function FollowUpHub() {
             >
               <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
             </Button>
-            {canViewLeadership && <a href="/follow-up/leadership" className="inline-flex items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-sm text-violet-200 hover:bg-violet-500/20">Leadership Dashboard</a>}
+            {canViewLeadership && <Link to="/follow-up/leadership" className="inline-flex items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-sm text-violet-200 hover:bg-violet-500/20">Leadership Dashboard</Link>}
             <a href="/follow-up-tools" className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
               <PhoneCall size={15} className="mr-2" /> Calls & Tools
             </a>
