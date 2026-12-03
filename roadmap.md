@@ -1,3 +1,10 @@
+# Admin Navigation Repair
+
+- [ ] Reproduce the delayed desktop menu, missing mobile navigation, and dashboard placeholder while signed in as an administrator.
+- [ ] Trace role loading, route layouts, and navigation state; implement the smallest responsive fix without changing permissions or destinations.
+- [ ] Add focused regression checks for immediate role-aware navigation and dashboard loading behavior.
+- [ ] Verify desktop Dashboard → House Fellowship Centres → Dashboard, mobile menu open/close and navigation, keyboard/touch-accessible controls, tests, and build.
+
 # Registration Draft Recovery
 
 - [x] Inspect existing migration, recovery handler, administrator controls, and live schema/history.
