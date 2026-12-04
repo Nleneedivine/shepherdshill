@@ -22,6 +22,7 @@ import { Route as SermonsIdRouteImport } from './routes/sermons_.$id'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AuthenticatedFollowUpToolsRouteImport } from './routes/_authenticated/follow-up-tools'
+import { Route as AuthenticatedMemberStatusReviewsRouteImport } from './routes/_authenticated/member-status-reviews'
 import { Route as AuthenticatedFollowUpRouteImport } from './routes/_authenticated/follow-up'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
@@ -116,6 +117,11 @@ const AuthenticatedFollowUpToolsRoute =
 const AuthenticatedFollowUpRoute = AuthenticatedFollowUpRouteImport.update({
   id: '/follow-up',
   path: '/follow-up',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMemberStatusReviewsRoute = AuthenticatedMemberStatusReviewsRouteImport.update({
+  id: '/member-status-reviews',
+  path: '/member-status-reviews',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -288,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
+  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
+  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/_authenticated/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
+  '/_authenticated/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/_authenticated/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/_authenticated/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/_authenticated/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -842,6 +851,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminTransfersRoute: typeof AuthenticatedAdminTransfersRoute
   AuthenticatedAdminVerificationsRoute: typeof AuthenticatedAdminVerificationsRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
+  AuthenticatedMemberStatusReviewsRoute: typeof AuthenticatedMemberStatusReviewsRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedAdminFormsRegistrationFormRoute: typeof AuthenticatedAdminFormsRegistrationFormRoute
 }
@@ -866,6 +876,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminTransfersRoute: AuthenticatedAdminTransfersRoute,
   AuthenticatedAdminVerificationsRoute: AuthenticatedAdminVerificationsRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
+  AuthenticatedMemberStatusReviewsRoute: AuthenticatedMemberStatusReviewsRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedAdminFormsRegistrationFormRoute:
     AuthenticatedAdminFormsRegistrationFormRoute,
