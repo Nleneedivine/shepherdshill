@@ -30,6 +30,33 @@ CREATE UNIQUE INDEX member_status_change_requests_one_pending_per_member ON publ
 ALTER TABLE public.member_status_change_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.member_status_change_requests FROM PUBLIC, anon, authenticated;
 
+-- Keep the review permission aligned with both eligible departments.
+CREATE OR REPLACE FUNCTION public.is_follow_up_leader(p_user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = 'public'
+AS $
+  SELECT p_user_id IS NOT NULL AND (
+    public.is_admin(p_user_id)
+    OR EXISTS (
+      SELECT 1
+      FROM public.department_leaders dl
+      JOIN public.departments d ON d.id = dl.department_id
+      WHERE dl.user_id = p_user_id
+        AND dl.is_active
+        AND d.is_active
+        AND lower(trim(d.name)) IN (
+          'evangelism', 'follow-up', 'follow up',
+          'evangelism and follow-up', 'evangelism and follow up'
+        )
+    )
+  );
+$;
+REVOKE EXECUTE ON FUNCTION public.is_follow_up_leader(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_follow_up_leader(uuid) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.is_member_status_review_pastor(p_user_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = 'public'
 AS $$
