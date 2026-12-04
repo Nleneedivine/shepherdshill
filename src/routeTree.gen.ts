@@ -21,8 +21,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SermonsIdRouteImport } from './routes/sermons_.$id'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
-import { Route as AuthenticatedFollowUpToolsRouteImport } from './routes/_authenticated/follow-up-tools'
 import { Route as AuthenticatedMemberStatusReviewsRouteImport } from './routes/_authenticated/member-status-reviews'
+import { Route as AuthenticatedFollowUpToolsRouteImport } from './routes/_authenticated/follow-up-tools'
 import { Route as AuthenticatedFollowUpRouteImport } from './routes/_authenticated/follow-up'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
@@ -108,6 +108,12 @@ const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
   path: '/super-admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMemberStatusReviewsRoute =
+  AuthenticatedMemberStatusReviewsRouteImport.update({
+    id: '/member-status-reviews',
+    path: '/member-status-reviews',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFollowUpToolsRoute =
   AuthenticatedFollowUpToolsRouteImport.update({
     id: '/follow-up-tools',
@@ -117,11 +123,6 @@ const AuthenticatedFollowUpToolsRoute =
 const AuthenticatedFollowUpRoute = AuthenticatedFollowUpRouteImport.update({
   id: '/follow-up',
   path: '/follow-up',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedMemberStatusReviewsRoute = AuthenticatedMemberStatusReviewsRouteImport.update({
-  id: '/member-status-reviews',
-  path: '/member-status-reviews',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -279,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
+  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/sermons/$id': typeof SermonsIdRoute
@@ -294,7 +296,6 @@ export interface FileRoutesByFullPath {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
-  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -319,6 +320,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
+  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/sermons/$id': typeof SermonsIdRoute
   '/admin/departments': typeof AuthenticatedAdminDepartmentsRoute
@@ -333,7 +335,6 @@ export interface FileRoutesByTo {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
-  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -360,6 +361,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/follow-up': typeof AuthenticatedFollowUpRouteWithChildren
   '/_authenticated/follow-up-tools': typeof AuthenticatedFollowUpToolsRoute
+  '/_authenticated/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRouteWithChildren
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/sermons_/$id': typeof SermonsIdRoute
@@ -375,7 +377,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/_authenticated/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/_authenticated/members/$id': typeof AuthenticatedMembersIdRoute
-  '/_authenticated/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/_authenticated/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/_authenticated/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/_authenticated/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
@@ -402,6 +403,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/follow-up'
     | '/follow-up-tools'
+    | '/member-status-reviews'
     | '/super-admin'
     | '/auth/reset-password'
     | '/sermons/$id'
@@ -441,6 +443,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/follow-up'
     | '/follow-up-tools'
+    | '/member-status-reviews'
     | '/auth/reset-password'
     | '/sermons/$id'
     | '/admin/departments'
@@ -480,6 +483,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/follow-up'
     | '/_authenticated/follow-up-tools'
+    | '/_authenticated/member-status-reviews'
     | '/_authenticated/super-admin'
     | '/auth/reset-password'
     | '/sermons_/$id'
@@ -605,6 +609,13 @@ declare module '@tanstack/react-router' {
       path: '/super-admin'
       fullPath: '/super-admin'
       preLoaderRoute: typeof AuthenticatedSuperAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/member-status-reviews': {
+      id: '/_authenticated/member-status-reviews'
+      path: '/member-status-reviews'
+      fullPath: '/member-status-reviews'
+      preLoaderRoute: typeof AuthenticatedMemberStatusReviewsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/follow-up-tools': {
@@ -839,6 +850,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFollowUpRoute: typeof AuthenticatedFollowUpRouteWithChildren
   AuthenticatedFollowUpToolsRoute: typeof AuthenticatedFollowUpToolsRoute
+  AuthenticatedMemberStatusReviewsRoute: typeof AuthenticatedMemberStatusReviewsRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRouteWithChildren
   AuthenticatedAdminDepartmentsRoute: typeof AuthenticatedAdminDepartmentsRoute
   AuthenticatedAdminDraftsRoute: typeof AuthenticatedAdminDraftsRoute
@@ -851,7 +863,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminTransfersRoute: typeof AuthenticatedAdminTransfersRoute
   AuthenticatedAdminVerificationsRoute: typeof AuthenticatedAdminVerificationsRoute
   AuthenticatedMembersIdRoute: typeof AuthenticatedMembersIdRoute
-  AuthenticatedMemberStatusReviewsRoute: typeof AuthenticatedMemberStatusReviewsRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedAdminFormsRegistrationFormRoute: typeof AuthenticatedAdminFormsRegistrationFormRoute
 }
@@ -860,6 +871,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFollowUpRoute: AuthenticatedFollowUpRouteWithChildren,
   AuthenticatedFollowUpToolsRoute: AuthenticatedFollowUpToolsRoute,
+  AuthenticatedMemberStatusReviewsRoute: AuthenticatedMemberStatusReviewsRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRouteWithChildren,
   AuthenticatedAdminDepartmentsRoute: AuthenticatedAdminDepartmentsRoute,
   AuthenticatedAdminDraftsRoute: AuthenticatedAdminDraftsRoute,
@@ -876,7 +888,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminTransfersRoute: AuthenticatedAdminTransfersRoute,
   AuthenticatedAdminVerificationsRoute: AuthenticatedAdminVerificationsRoute,
   AuthenticatedMembersIdRoute: AuthenticatedMembersIdRoute,
-  AuthenticatedMemberStatusReviewsRoute: AuthenticatedMemberStatusReviewsRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedAdminFormsRegistrationFormRoute:
     AuthenticatedAdminFormsRegistrationFormRoute,
