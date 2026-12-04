@@ -37,7 +37,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = 'public'
-AS $
+AS $fn$
   SELECT p_user_id IS NOT NULL AND (
     public.is_admin(p_user_id)
     OR EXISTS (
@@ -53,7 +53,7 @@ AS $
         )
     )
   );
-$;
+$fn$;
 REVOKE EXECUTE ON FUNCTION public.is_follow_up_leader(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_follow_up_leader(uuid) TO authenticated, service_role;
 
