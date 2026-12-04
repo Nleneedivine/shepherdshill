@@ -37,7 +37,7 @@ function FollowUpLeadershipDashboard() {
   const overview = useQuery({queryKey:["fu-leadership-overview",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_overview",{p_days:days});if(error)throw error;return (data?.[0] ?? null) as Overview|null;}});
   const workers = useQuery({queryKey:["fu-leadership-workers",days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_workers",{p_days:days});if(error)throw error;return (data ?? []) as Worker[];}});
   const eligibleWorkers = useQuery({queryKey:["fu-leadership-eligible-workers"],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_workers" as never);if(error)throw error;return (data ?? []) as unknown as WorkerOption[];}});
-  const unassignedMembers = useQuery({queryKey:["fu-leadership-unassigned-members",targetType,candidateSearch],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_queue_page",{p_stage:targetType==="first_timer"?"first_timer":"all",p_search:candidateSearch.trim()||null,p_contact_filter:"all",p_limit:100,p_offset:0});if(error)throw error;return (data ?? []) as QueueCandidate[];}});
+  const unassignedMembers = useQuery({queryKey:["fu-leadership-unassigned-members",targetType,candidateSearch],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_queue_page",{p_stage:targetType==="first_timer"?"first_timer":"all",p_search:candidateSearch.trim()||null,p_contact_filter:"all",p_limit:100,p_offset:0} as never);if(error)throw error;return (data ?? []) as QueueCandidate[];}});
   const assignments = useQuery({queryKey:["fu-leadership-assignments",view,days],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_assignments",{p_view:view,p_days:days,p_limit:100});if(error)throw error;return (data ?? []) as Assignment[];}});
   const openAssignments = useQuery({queryKey:["fu-leadership-open-assignments"],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_assignments",{p_view:"open",p_days:days,p_limit:200});if(error)throw error;return (data ?? []) as Assignment[];}});
   const calls = useQuery({queryKey:["fu-leadership-calls",days,attentionOnly],queryFn:async()=>{const {data,error}=await supabase.rpc("get_follow_up_leadership_calls",{p_days:days,p_attention_only:attentionOnly,p_limit:100});if(error)throw error;return (data ?? []) as Call[];}});
@@ -70,7 +70,7 @@ function FollowUpLeadershipDashboard() {
     if (!selectedMemberId) { setAssignmentFeedback("Search for and select a member first."); return; }
     if (!newAssignedTo) { setAssignmentFeedback("Choose a Follow-Up worker."); return; }
     setCreatingAssignment(true); setAssignmentFeedback(null);
-    const { error } = await supabase.rpc("assign_follow_up", { p_member_id:selectedMemberId, p_assigned_to:newAssignedTo, p_due_date:newDueDate||null, p_notes:newAssignmentNote.trim()||null });
+    const { error } = await supabase.rpc("assign_follow_up", { p_member_id:selectedMemberId, p_assigned_to:newAssignedTo, p_due_date:newDueDate||null, p_notes:newAssignmentNote.trim()||null } as never);
     setCreatingAssignment(false);
     if (error) { setAssignmentFeedback(`Could not create assignment: ${error.message}`); return; }
     setAssignmentFeedback("Follow-up successfully assigned.");
