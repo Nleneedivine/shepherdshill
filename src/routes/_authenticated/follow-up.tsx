@@ -336,6 +336,7 @@ function FollowUpHub() {
               <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
             </Button>
             {canViewLeadership && <Link to="/follow-up/leadership" className="inline-flex items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-sm text-violet-200 hover:bg-violet-500/20">Leadership Dashboard</Link>}
+            <Link to="/member-status-reviews" className="inline-flex items-center justify-center rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 hover:bg-amber-500/20">Status Reviews</Link>
             <a href="/follow-up-tools" className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
               <PhoneCall size={15} className="mr-2" /> Calls & Tools
             </a>
@@ -1023,10 +1024,16 @@ function CallLogModal({
   const [status, setStatus] = useState("ringing_no_answer");
   const [notes, setNotes] = useState("");
   const [nextFollowUp, setNextFollowUp] = useState("");
+  const [statusChangeReason, setStatusChangeReason] = useState("none");
+  const [statusChangeDetails, setStatusChangeDetails] = useState("");
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
     const hasConversation = outcome === "reached";
+    if (hasConversation && statusChangeReason !== "none" && !statusChangeDetails.trim()) {
+      showToast("Please record what the person communicated about leaving or relocating", "error");
+      return;
+    }
     if (hasConversation && !notes.trim()) {
       showToast("Please record the person's response before completing this task", "error");
       return;
@@ -1057,6 +1064,16 @@ function CallLogModal({
         next_follow_up_date: nextFollowUp || null,
       });
       if (callError) throw callError;
+
+      if (hasConversation && statusChangeReason !== "none") {
+        saveStep = "submitting the membership-status review report";
+        const { error: statusChangeError } = await supabase.rpc("submit_member_status_change_request" as never, {
+          p_member_id: member.member_id,
+          p_reason: statusChangeReason,
+          p_details: statusChangeDetails.trim(),
+        } as never);
+        if (statusChangeError) throw statusChangeError;
+      }
 
       // Keep unsuccessful attempts assigned and move the due date forward.
       // A recorded conversation completes this attempt; if another call was
@@ -1191,6 +1208,27 @@ function CallLogModal({
             />
           </div>
 
+          {outcome === "reached" && (
+            <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-3 space-y-3">
+              <div>
+                <p className="text-sm font-medium text-amber-100">Did the person communicate that they are leaving or relocating?</p>
+                <p className="mt-1 text-xs text-slate-400">This only submits a report for review. It does not change their membership status.</p>
+              </div>
+              <Select value={statusChangeReason} onValueChange={setStatusChangeReason}>
+                <SelectTrigger className={selectTriggerClassName}><SelectValue placeholder="No status change reported" /></SelectTrigger>
+                <SelectContent className="border-white/15 bg-[#0D1117] text-white shadow-xl">
+                  <SelectItem value="none" className="text-white focus:bg-white/10 focus:text-white">No — no status change reported</SelectItem>
+                  <SelectItem value="relocation" className="text-white focus:bg-white/10 focus:text-white">Relocated to another town or country</SelectItem>
+                  <SelectItem value="voluntary_departure" className="text-white focus:bg-white/10 focus:text-white">Voluntarily leaving the church</SelectItem>
+                  <SelectItem value="transfer_to_another_church" className="text-white focus:bg-white/10 focus:text-white">Joining another church</SelectItem>
+                </SelectContent>
+              </Select>
+              {statusChangeReason !== "none" && <div>
+                <label className="text-xs font-medium text-slate-400">What did the person communicate? *</label>
+                <textarea value={statusChangeDetails} onChange={e=>setStatusChangeDetails(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white" placeholder="Record the person's explanation in their own words where possible."/>
+              </div>}
+            </div>
+          )}
           <Input
             label={outcome === "reached" && status !== "needs_another_call" ? "Next follow-up date (optional)" : "Next call attempt date *"}
             type="date"
