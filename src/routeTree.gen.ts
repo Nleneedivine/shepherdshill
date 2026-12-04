@@ -333,6 +333,7 @@ export interface FileRoutesByTo {
   '/admin/verifications': typeof AuthenticatedAdminVerificationsRoute
   '/follow-up/leadership': typeof AuthenticatedFollowUpLeadershipRoute
   '/members/$id': typeof AuthenticatedMembersIdRoute
+  '/member-status-reviews': typeof AuthenticatedMemberStatusReviewsRoute
   '/super-admin/audit': typeof AuthenticatedSuperAdminAuditRoute
   '/super-admin/branches': typeof AuthenticatedSuperAdminBranchesRoute
   '/super-admin/content': typeof AuthenticatedSuperAdminContentRoute
