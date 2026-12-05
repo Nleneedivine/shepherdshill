@@ -20,3 +20,9 @@
 - [ ] Add a Follow-Up Leader Dashboard with team metrics, assignments, calls needing attention, worker workloads, and assign/reassign controls.
 - [ ] Add conditional leadership navigation while preserving both existing worker tabs and manual call reporting.
 - [ ] Run typecheck, available tests, permission checks, and signed-in browser verification; record any untested flows.
+
+# Drizzle Migration History Reconciliation
+
+- [x] Inspect Drizzle configuration, installed versions, committed SQL/journal, and live migration records.
+- [x] Verify migration 0006's expected hash/timestamp and inspect its live table, indexes, constraints, functions, RLS, and grants.
+- [ ] Reconcile migration 0006 only after the earlier 0005 migration is safely resolved; current history has rows for 0000–0004 only, so recording 0006 now would cause a future runner to skip 0005. The supported inspector returned no repair plan.
