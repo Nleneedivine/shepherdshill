@@ -1138,6 +1138,84 @@ export type Database = {
           },
         ]
       }
+      member_status_change_requests: {
+        Row: {
+          admin_decided_at: string | null
+          admin_decided_by: string | null
+          admin_decision: string | null
+          admin_notes: string | null
+          created_at: string
+          current_membership_status: string
+          details: string
+          id: string
+          leader_notes: string | null
+          leader_reviewed_at: string | null
+          leader_reviewed_by: string | null
+          member_id: string
+          pastor_notes: string | null
+          pastor_reviewed_at: string | null
+          pastor_reviewed_by: string | null
+          reason: string
+          reported_by: string
+          requested_membership_status: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_decided_at?: string | null
+          admin_decided_by?: string | null
+          admin_decision?: string | null
+          admin_notes?: string | null
+          created_at?: string
+          current_membership_status: string
+          details: string
+          id?: string
+          leader_notes?: string | null
+          leader_reviewed_at?: string | null
+          leader_reviewed_by?: string | null
+          member_id: string
+          pastor_notes?: string | null
+          pastor_reviewed_at?: string | null
+          pastor_reviewed_by?: string | null
+          reason: string
+          reported_by: string
+          requested_membership_status?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_decided_at?: string | null
+          admin_decided_by?: string | null
+          admin_decision?: string | null
+          admin_notes?: string | null
+          created_at?: string
+          current_membership_status?: string
+          details?: string
+          id?: string
+          leader_notes?: string | null
+          leader_reviewed_at?: string | null
+          leader_reviewed_by?: string | null
+          member_id?: string
+          pastor_notes?: string | null
+          pastor_reviewed_at?: string | null
+          pastor_reviewed_by?: string | null
+          reason?: string
+          reported_by?: string
+          requested_membership_status?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_status_change_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_transfers: {
         Row: {
           created_at: string
@@ -1856,6 +1934,10 @@ export type Database = {
         Args: { p_assignment_id: string }
         Returns: boolean
       }
+      decide_member_status_change_request: {
+        Args: { p_decision: string; p_notes?: string; p_request_id: string }
+        Returns: boolean
+      }
       decide_member_transfer: {
         Args: { p_approve: boolean; p_notes?: string; p_transfer_id: string }
         Returns: undefined
@@ -2097,6 +2179,41 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_member_status_change_requests: {
+        Args: { p_limit?: number }
+        Returns: {
+          admin_decided_at: string
+          admin_decision: string
+          admin_name: string
+          admin_notes: string
+          current_membership_status: string
+          details: string
+          leader_name: string
+          leader_notes: string
+          leader_reviewed_at: string
+          member_id: string
+          member_name: string
+          pastor_name: string
+          pastor_notes: string
+          pastor_reviewed_at: string
+          phone_primary: string
+          reason: string
+          reported_at: string
+          reported_by_name: string
+          request_id: string
+          requested_membership_status: string
+          status: string
+        }[]
+      }
+      get_member_status_change_review_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_admin_decide: boolean
+          can_leader_review: boolean
+          can_pastor_review: boolean
+          can_view: boolean
+        }[]
+      }
       get_my_follow_up_assignments: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2174,9 +2291,17 @@ export type Database = {
         Args: { check_user_id: string }
         Returns: boolean
       }
+      is_member_status_review_pastor: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       is_pastoral: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       my_roles: { Args: Record<PropertyKey, never>; Returns: string[] }
+      pastor_review_member_status_change_request: {
+        Args: { p_notes: string; p_request_id: string }
+        Returns: boolean
+      }
       queue_follow_up_message: {
         Args: {
           p_automated?: boolean
@@ -2196,6 +2321,10 @@ export type Database = {
         Args: { p_leader_id: string }
         Returns: boolean
       }
+      review_member_status_change_request: {
+        Args: { p_decision: string; p_notes?: string; p_request_id: string }
+        Returns: boolean
+      }
       role_rank: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number
@@ -2206,6 +2335,10 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      submit_member_status_change_request: {
+        Args: { p_details: string; p_member_id: string; p_reason: string }
+        Returns: string
+      }
       switch_family_grouping_scheme: {
         Args: { p_branch_id: string; p_scheme_id: string }
         Returns: Json
