@@ -2286,6 +2286,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_eligible_follow_up_worker: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       is_follow_up_leader: { Args: { p_user_id: string }; Returns: boolean }
       is_in_followup_department: {
         Args: { check_user_id: string }
