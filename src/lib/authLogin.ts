@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { formatNigerianPhone } from "@/lib/nigeria";
 
-const MEMBER_CODE_PATTERN = /^RCCG-SH-\\d{4}-\\d{4}$/i;
+const MEMBER_CODE_PATTERN = /^RCCG-SH-\d{4}-\d{4}$/i;
 
 export async function signInWithIdentifier(identifier: string, password: string): Promise<void> {
   const value = identifier.trim();
