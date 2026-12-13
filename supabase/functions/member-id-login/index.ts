@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const memberCode = typeof body.memberCode === "string" ? body.memberCode.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!/^RCCG-SH-\\d{4}-\\d{4}$/i.test(memberCode) || !password || password.length > 256) {
+    if (!/^RCCG-SH-\d{4}-\d{4}$/i.test(memberCode) || !password || password.length > 256) {
       return json({ error: "Member ID or password is incorrect." }, 401);
     }
 
