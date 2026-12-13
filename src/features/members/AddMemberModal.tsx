@@ -242,16 +242,33 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
       // Biometrics row with QR
       await supabase.from("member_biometrics").insert({ member_id: memberId, qr_code: memberCode, has_qr: false } as never);
 
-      // Optional side-effects (both stubbed via edge functions)
-      if (data.create_login && data.email) {
-        try { await supabase.functions.invoke("invite-member", { body: { email: data.email, memberId } }); } catch { /* stub */ }
+      // Provision the login through the secured Edge Function.
+      // Phone is compulsory; email is optional. Phone-only accounts remain pending
+      // until the separate phone-activation stage is implemented.
+      let accountSetupMessage: string | null = null;
+      if (data.create_login) {
+        const { data: accountResult, error: accountError } = await supabase.functions.invoke(
+          "provision-member-account",
+          { body: { memberId } },
+        );
+        if (accountError || accountResult?.error) {
+          accountSetupMessage = accountError?.message || accountResult?.error || "Login account setup needs to be retried.";
+        } else {
+          accountSetupMessage = accountResult?.message || "Login account linked.";
+        }
       }
       if (data.send_welcome) {
-        try { await supabase.functions.invoke("send-welcome-notification", { body: { memberId } }); } catch { /* stub */ }
+        const { error: welcomeError } = await supabase.functions.invoke("send-welcome-notification", { body: { memberId } });
+        if (welcomeError) console.error("Welcome notification failed:", welcomeError.message);
       }
 
       await clearDraft();
       onCreated(memberId, memberCode, `${data.first_name} ${data.last_name}`);
+      if (data.create_login && accountSetupMessage) {
+        showToast(accountSetupMessage, accountSetupMessage.toLowerCase().includes("retry") ? "warning" : "success");
+      } else {
+        showToast("Member created successfully.", "success");
+      }
       onClose();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to create member", "error");
@@ -426,7 +443,7 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
 
           <div className="space-y-2">
             <ToggleRow label="Send welcome notification" checked={data.send_welcome} onChange={(v) => patch({ send_welcome: v })} />
-            <ToggleRow label="Create login account (email invite)" checked={data.create_login} onChange={(v) => patch({ create_login: v })} disabled={!data.email} />
+            <ToggleRow label="Create login account" checked={data.create_login} onChange={(v) => patch({ create_login: v })} />
             {!data.email && data.create_login && (
               <p className="text-xs text-amber-400">An email is required to send a login invite.</p>
             )}
