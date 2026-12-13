@@ -250,7 +250,7 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
           { body: { memberId } },
         );
         if (accountError || accountResult?.error) {
-          accountSetupMessage = accountError?.message || accountResult?.error || "Login account setup needs to be retried.";
+          accountSetupMessage = `Login setup failed — retry required: ${accountError?.message || accountResult?.error || "unknown error"}`;
         } else {
           accountSetupMessage = accountResult?.message || "Login account linked.";
         }
@@ -441,10 +441,10 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
 
           <div className="space-y-2">
             <ToggleRow label="Send welcome notification" checked={data.send_welcome} onChange={(v) => patch({ send_welcome: v })} />
-            <ToggleRow label="Create login account" checked={data.create_login} onChange={(v) => patch({ create_login: v })} />
-            {!data.email && data.create_login && (
-              <p className="text-xs text-amber-400">An email is required to send a login invite.</p>
-            )}
+            <p className="text-xs text-slate-400">
+              A login account is created automatically. Phone number is required; email is optional.
+              Members without email will complete phone activation when that feature is introduced.
+            </p>
           </div>
         </div>
       )}
