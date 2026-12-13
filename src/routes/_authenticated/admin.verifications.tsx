@@ -125,7 +125,12 @@ function VerificationsPage() {
     const res = await approveSubmission({ submissionId: s.id, editedData: edited });
     setApprovingIds((prev) => { const n = new Set(prev); n.delete(s.id); return n; });
     if (res.success) {
-      showToast(`Member approved — ${s.first_name ?? ""} ${s.last_name ?? ""} is now in the system`, "success");
+      showToast(
+        res.accountSetupMessage
+          ? `Member approved, but login setup needs attention: ${res.accountSetupMessage}`
+          : `Member approved — ${s.first_name ?? ""} ${s.last_name ?? ""} is now in the system`,
+        res.accountSetupMessage ? "warning" : "success",
+      );
       setReviewing(null);
       void fetchStats();
     } else {
