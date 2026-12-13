@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     if (!memberId) return json({ error: "Member ID is required." }, 400);
 
     const { data: member, error: memberError } = await admin.from("members")
-      .select("id, member_code, first_name, last_name, email, phone_primary, branch_id, membership_status")
+      .select("id, member_code, first_name, last_name, email, phone_primary, branch_id, membership_status, registration_id")
       .eq("id", memberId).maybeSingle();
     if (memberError || !member) return json({ error: "Member record was not found." }, 404);
     if (member.membership_status !== "active") return json({ error: "Only active members can receive login accounts." }, 400);
@@ -68,6 +68,19 @@ Deno.serve(async (req) => {
     }
 
     const matchingProfiles: Array<{ id: string; member_id: string | null }> = [];
+    // Preserve the exact authenticated identity used for self-registration
+    // (including Google OAuth) when the registration becomes a member.
+    if (member.registration_id) {
+      const { data: registration, error: registrationError } = await admin.from("member_registrations")
+        .select("user_id").eq("id", member.registration_id).maybeSingle();
+      if (registrationError) return json({ error: "Could not verify the original registration account." }, 500);
+      if (registration?.user_id) {
+        const { data: registrationProfile, error: profileLookupError } = await admin.from("profiles")
+          .select("id, member_id").eq("id", registration.user_id).maybeSingle();
+        if (profileLookupError) return json({ error: "Could not verify the registration profile." }, 500);
+        if (registrationProfile) matchingProfiles.push(registrationProfile);
+      }
+    }
     if (email) {
       const { data } = await admin.from("profiles").select("id, member_id").ilike("email", email).limit(2);
       if (data) matchingProfiles.push(...data);
