@@ -33,10 +33,15 @@ export async function approveSubmission(input: ApprovalInput): Promise<ApprovalR
     const existingId = (existing as { created_member_id?: string | null } | null)?.created_member_id;
     if (existingId) {
       const { data: mem } = await supabase.from("members").select("id, member_code").eq("id", existingId).maybeSingle();
+      const { data: accountResult, error: accountError } = await supabase.functions.invoke(
+        "provision-member-account",
+        { body: { memberId: existingId } },
+      );
       return {
         success: true,
         memberId: existingId,
         memberCode: (mem as { member_code?: string | null } | null)?.member_code ?? undefined,
+        accountSetupMessage: accountError?.message || accountResult?.error || accountResult?.message,
       };
     }
 
