@@ -46,7 +46,6 @@ interface AddMemberData {
     baptismal_class: string;
   };
   send_welcome: boolean;
-  create_login: boolean;
   branch_id: string;
   photo_url: string;
 }
@@ -76,7 +75,6 @@ const empty = (branchId: string): AddMemberData => ({
   notes: "",
   spiritual: { salvation: "", baptised: "", believers_class: "", baptismal_class: "" },
   send_welcome: true,
-  create_login: true,
   branch_id: branchId,
   photo_url: "",
 });
@@ -246,7 +244,7 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
       // Phone is compulsory; email is optional. Phone-only accounts remain pending
       // until the separate phone-activation stage is implemented.
       let accountSetupMessage: string | null = null;
-      if (data.create_login) {
+      {
         const { data: accountResult, error: accountError } = await supabase.functions.invoke(
           "provision-member-account",
           { body: { memberId } },
@@ -264,7 +262,7 @@ export function AddMemberModal({ open, onClose, onCreated, branchId, branchCode 
 
       await clearDraft();
       onCreated(memberId, memberCode, `${data.first_name} ${data.last_name}`);
-      if (data.create_login && accountSetupMessage) {
+      if (accountSetupMessage) {
         showToast(accountSetupMessage, accountSetupMessage.toLowerCase().includes("retry") ? "warning" : "success");
       } else {
         showToast("Member created successfully.", "success");
