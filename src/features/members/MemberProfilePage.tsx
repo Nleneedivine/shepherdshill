@@ -68,6 +68,8 @@ export function MemberProfilePage({ memberId }: { memberId: string }) {
   const [incompleteness, setIncompleteness] = useState<{ score: number; missing: string[] } | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [transferOpen, setTransferOpen] = useState(false);
+  const [loginLinked, setLoginLinked] = useState<boolean | null>(null);
+  const [loginSetupLoading, setLoginSetupLoading] = useState(false);
 
 
   const roles = user?.roles ?? [];
@@ -93,16 +95,18 @@ export function MemberProfilePage({ memberId }: { memberId: string }) {
     let cancelled = false;
     void (async () => {
       setLoading(true);
-      const [{ data: m }, { data: dm }, { data: sj }, { data: bio }, { data: inc }] = await Promise.all([
+      const [{ data: m }, { data: dm }, { data: sj }, { data: bio }, { data: inc }, { data: linkedLogin }] = await Promise.all([
         supabase.from("members").select("*").eq("id", memberId).maybeSingle(),
         supabase.from("department_members").select("departments(name)").eq("member_id", memberId),
         supabase.from("spiritual_journey").select("milestone, status, recorded_at").eq("member_id", memberId),
         supabase.from("member_biometrics").select("has_face, has_fingerprint, has_qr, qr_code").eq("member_id", memberId).maybeSingle(),
         supabase.from("incomplete_profiles").select("completeness_score, missing_fields").eq("member_id", memberId).maybeSingle(),
+        supabase.from("profiles").select("id").eq("member_id", memberId).maybeSingle(),
       ]);
       if (cancelled) return;
       const mm = m as MemberFull | null;
       setMember(mm);
+      setLoginLinked(!!linkedLogin?.id);
       if (mm?.cell_group_id) {
         const { data: cg } = await supabase.from("cell_groups").select("name, leader_name").eq("id", mm.cell_group_id).maybeSingle();
         setCellGroup(cg as { name: string; leader_name: string | null } | null);
@@ -130,6 +134,23 @@ export function MemberProfilePage({ memberId }: { memberId: string }) {
 
   const completeness = incompleteness?.score ?? 100;
   const dashOffset = 2 * Math.PI * 30 * (1 - completeness / 100);
+
+  const retryLoginSetup = async () => {
+    if (!member || !canEdit) return;
+    setLoginSetupLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("provision-member-account", {
+        body: { memberId: member.id },
+      });
+      if (error || data?.error) throw new Error(error?.message || data?.error || "Account setup failed.");
+      setLoginLinked(true);
+      showToast(data?.message || "Member login account is linked.", "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not set up member login.", "error");
+    } finally {
+      setLoginSetupLoading(false);
+    }
+  };
 
   const copyCode = async () => {
     if (!member?.member_code) return;
@@ -237,6 +258,11 @@ export function MemberProfilePage({ memberId }: { memberId: string }) {
                 {canEdit && (
                   <Button size="sm" variant="secondary" onClick={() => setTransferOpen(true)}>
                     <ArrowLeftRight size={14} /> Transfer
+                  </Button>
+                )}
+                {canEdit && loginLinked === false && (
+                  <Button size="sm" variant="secondary" onClick={retryLoginSetup} loading={loginSetupLoading}>
+                    <ShieldCheck size={14} /> Set up login
                   </Button>
                 )}
                 <Button size="sm" variant="ghost"><MoreHorizontal size={14} /></Button>
