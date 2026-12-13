@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button, Input } from "@/components/ds";
 import { useToastContext } from "@/components/ds/Toast";
+import { signInWithIdentifier } from "@/lib/authLogin";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -42,11 +43,7 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const isEmail = identifier.includes("@");
-      const { error } = isEmail
-        ? await supabase.auth.signInWithPassword({ email: identifier, password })
-        : await supabase.auth.signInWithPassword({ phone: identifier, password });
-      if (error) throw error;
+      await signInWithIdentifier(identifier, password);
       showToast("Signed in successfully", "success");
       navigate({ to: "/dashboard" });
     } catch (err) {
@@ -151,11 +148,11 @@ function AuthPage() {
           {mode === "login" && (
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
               <Input
-                label="Email or phone"
+                label="Phone number, email, or Member ID"
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="you@example.com or +234..."
+                placeholder="080... / you@example.com / RCCG-SH-2026-0001"
                 required
               />
               <Input
