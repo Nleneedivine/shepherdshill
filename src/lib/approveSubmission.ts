@@ -41,7 +41,7 @@ export async function approveSubmission(input: ApprovalInput): Promise<ApprovalR
         success: true,
         memberId: existingId,
         memberCode: (mem as { member_code?: string | null } | null)?.member_code ?? undefined,
-        accountSetupMessage: accountError?.message || accountResult?.error || accountResult?.message,
+        accountSetupMessage: accountError?.message || accountResult?.error || undefined,
       };
     }
 
@@ -71,8 +71,6 @@ export async function approveSubmission(input: ApprovalInput): Promise<ApprovalR
     );
     if (accountError || accountResult?.error) {
       accountSetupMessage = accountError?.message || accountResult?.error || "Member login setup needs administrator review.";
-    } else {
-      accountSetupMessage = accountResult?.message;
     }
 
     // Fire and forget welcome notification (edge fn may not exist yet)
