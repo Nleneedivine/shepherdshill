@@ -13,3 +13,12 @@ verify_jwt = true
 
 [functions.call-recording-url]
 verify_jwt = true
+
+# Member ID login validates the member code and password itself, then
+# exchanges credentials with Supabase Auth. It must accept unauthenticated requests.
+[functions.member-id-login]
+verify_jwt = false
+
+# Account provisioning requires a valid administrator JWT and checks admin roles.
+[functions.provision-member-account]
+verify_jwt = true
