@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "").trim();
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "Unauthorized" }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const fullName = [member.first_name, member.last_name].filter(Boolean).join(" ").trim();
     const email = typeof member.email === "string" && member.email.trim() ? member.email.trim().toLowerCase() : null;
     const phone = typeof member.phone_primary === "string" && member.phone_primary.trim() ? member.phone_primary.trim() : null;
-    if (!email && !phone) return json({ error: "A phone number or email address is required to create a login." }, 400);
+    if (!phone) return json({ error: "A phone number is required for every member login account." }, 400);
 
     const { data: linkedProfile, error: linkedError } = await admin.from("profiles")
       .select("id, member_id").eq("member_id", memberId).maybeSingle();
